@@ -2,9 +2,9 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Production builds are served under /admin/ (same host as the website and API, see deploy/).
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/admin/' : '/',
+// Served at the root of its own domain (admin.chargespot.limogo.xyz), which proxies /api and /ws to the API.
+export default defineConfig(() => ({
+  base: '/',
   plugins: [react()],
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
