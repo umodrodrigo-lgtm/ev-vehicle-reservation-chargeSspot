@@ -1,0 +1,301 @@
+station_name,label,power_kw,current_type,connectors,status
+Colombo Central EV Hub,AC-1,7.4,AC,TYPE2,available
+Colombo Central EV Hub,DC-1,60,DC,CCS2|GBT,available
+Colombo Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Colombo Main Street Charging Point,DC-1,120,DC,CCS2,available
+Colombo Commercial Zone EV Stop,AC-1,22,AC,TYPE2,offline
+Colombo Commercial Zone EV Stop,DC-1,30,DC,CCS2|CHADEMO|GBT,available
+Colombo Town East EV Chargers,AC-1,11,AC,TYPE2,available
+Colombo Town East EV Chargers,DC-1,150,DC,CCS2|GBT,available
+Colombo City Link Charging Centre,AC-1,7.4,AC,TYPE2,available
+Colombo City Link Charging Centre,DC-1,60,DC,CCS2,available
+Negombo Beach Road Chargers,AC-1,22,AC,TYPE2,available
+Negombo Beach Road Chargers,DC-1,50,DC,CCS2|GBT,maintenance
+Negombo Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Negombo Main Street Charging Point,DC-1,60,DC,CCS2|CHADEMO,available
+Negombo Commercial Zone EV Stop,AC-1,11,AC,TYPE2,available
+Negombo Commercial Zone EV Stop,DC-1,120,DC,CCS2,available
+Negombo Town East EV Chargers,AC-1,11,AC,TYPE2,available
+Negombo Town East EV Chargers,DC-1,150,DC,CCS2,offline
+Negombo City Link Charging Centre,AC-1,11,AC,TYPE2,available
+Negombo City Link Charging Centre,DC-1,120,DC,CCS2,available
+Gampaha Central EV Hub,AC-1,7.4,AC,TYPE2,available
+Gampaha Central EV Hub,DC-1,60,DC,CCS2,maintenance
+Gampaha Main Street Charging Point,AC-1,11,AC,TYPE2,available
+Gampaha Main Street Charging Point,DC-1,120,DC,CCS2,available
+Gampaha Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Gampaha Commercial Zone EV Stop,DC-1,150,DC,CCS2|CHADEMO,available
+Gampaha Town East EV Chargers,AC-1,22,AC,TYPE2,maintenance
+Gampaha Town East EV Chargers,DC-1,50,DC,CCS2|CHADEMO|GBT,available
+Gampaha City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Gampaha City Link Charging Centre,DC-1,50,DC,CCS2|GBT,available
+Kalutara Central EV Hub,AC-1,11,AC,TYPE2,available
+Kalutara Central EV Hub,DC-1,120,DC,CCS2,available
+Kalutara Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Kalutara Main Street Charging Point,DC-1,90,DC,CCS2|CHADEMO,available
+Kalutara Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Kalutara Commercial Zone EV Stop,DC-1,120,DC,CCS2|GBT,available
+Kalutara Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Kalutara Town East EV Chargers,DC-1,120,DC,CCS2|GBT,available
+Kalutara City Link Charging Centre,AC-1,7.4,AC,TYPE2,available
+Kalutara City Link Charging Centre,DC-1,120,DC,CCS2|CHADEMO,available
+Panadura Central EV Hub,AC-1,22,AC,TYPE2,available
+Panadura Central EV Hub,DC-1,60,DC,CCS2|CHADEMO,available
+Panadura Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Panadura Main Street Charging Point,DC-1,50,DC,CCS2|CHADEMO|GBT,available
+Panadura Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Panadura Commercial Zone EV Stop,DC-1,50,DC,CCS2|GBT,available
+Panadura Town East EV Chargers,AC-1,7.4,AC,TYPE2,available
+Panadura Town East EV Chargers,DC-1,30,DC,CCS2|GBT,available
+Panadura City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Panadura City Link Charging Centre,DC-1,150,DC,CCS2,available
+Kandy Lake Charging Point,AC-1,22,AC,TYPE2,available
+Kandy Lake Charging Point,DC-1,60,DC,CCS2|CHADEMO,available
+Kandy Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Kandy Main Street Charging Point,DC-1,50,DC,CCS2|GBT,available
+Kandy Commercial Zone EV Stop,AC-1,11,AC,TYPE2,available
+Kandy Commercial Zone EV Stop,DC-1,60,DC,CCS2|CHADEMO|GBT,available
+Kandy Town East EV Chargers,AC-1,11,AC,TYPE2,available
+Kandy Town East EV Chargers,DC-1,30,DC,CCS2,available
+Kandy City Link Charging Centre,AC-1,11,AC,TYPE2,available
+Kandy City Link Charging Centre,DC-1,120,DC,CCS2|CHADEMO|GBT,available
+Matale Central EV Hub,AC-1,11,AC,TYPE2,available
+Matale Central EV Hub,DC-1,60,DC,CCS2|CHADEMO,available
+Matale Main Street Charging Point,AC-1,7.4,AC,TYPE2,available
+Matale Main Street Charging Point,DC-1,60,DC,CCS2|GBT,available
+Matale Commercial Zone EV Stop,AC-1,7.4,AC,TYPE2,available
+Matale Commercial Zone EV Stop,DC-1,60,DC,CCS2|GBT,available
+Matale Town East EV Chargers,AC-1,11,AC,TYPE2,available
+Matale Town East EV Chargers,DC-1,60,DC,CCS2,available
+Matale City Link Charging Centre,AC-1,22,AC,TYPE2,offline
+Matale City Link Charging Centre,DC-1,60,DC,CCS2|CHADEMO,available
+Nuwara Eliya Central EV Hub,AC-1,22,AC,TYPE2,available
+Nuwara Eliya Central EV Hub,DC-1,50,DC,CCS2,available
+Nuwara Eliya Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Nuwara Eliya Main Street Charging Point,DC-1,60,DC,CCS2|GBT,available
+Nuwara Eliya Commercial Zone EV Stop,AC-1,11,AC,TYPE2,available
+Nuwara Eliya Commercial Zone EV Stop,DC-1,50,DC,CCS2|CHADEMO,available
+Nuwara Eliya Town East EV Chargers,AC-1,11,AC,TYPE2,available
+Nuwara Eliya Town East EV Chargers,DC-1,60,DC,CCS2|GBT,available
+Nuwara Eliya City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Nuwara Eliya City Link Charging Centre,DC-1,150,DC,CCS2|CHADEMO,available
+Galle Fort EV Stop,AC-1,7.4,AC,TYPE2,available
+Galle Fort EV Stop,DC-1,120,DC,CCS2,available
+Galle Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Galle Main Street Charging Point,DC-1,90,DC,CCS2|GBT,available
+Galle Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Galle Commercial Zone EV Stop,DC-1,150,DC,CCS2,available
+Galle Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Galle Town East EV Chargers,DC-1,50,DC,CCS2,available
+Galle City Link Charging Centre,AC-1,11,AC,TYPE2,available
+Galle City Link Charging Centre,DC-1,60,DC,CCS2|CHADEMO,available
+Matara Central EV Hub,AC-1,7.4,AC,TYPE2,available
+Matara Central EV Hub,DC-1,90,DC,CCS2,available
+Matara Main Street Charging Point,AC-1,11,AC,TYPE2,available
+Matara Main Street Charging Point,DC-1,60,DC,CCS2|GBT,available
+Matara Commercial Zone EV Stop,AC-1,7.4,AC,TYPE2,available
+Matara Commercial Zone EV Stop,DC-1,50,DC,CCS2|CHADEMO,available
+Matara Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Matara Town East EV Chargers,DC-1,60,DC,CCS2|CHADEMO,available
+Matara City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Matara City Link Charging Centre,DC-1,150,DC,CCS2,available
+Hambantota Central EV Hub,AC-1,22,AC,TYPE2,available
+Hambantota Central EV Hub,DC-1,30,DC,CCS2|CHADEMO|GBT,maintenance
+Hambantota Main Street Charging Point,AC-1,11,AC,TYPE2,available
+Hambantota Main Street Charging Point,DC-1,60,DC,CCS2|GBT,available
+Hambantota Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Hambantota Commercial Zone EV Stop,DC-1,120,DC,CCS2,available
+Hambantota Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Hambantota Town East EV Chargers,DC-1,30,DC,CCS2|CHADEMO,available
+Hambantota City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Hambantota City Link Charging Centre,DC-1,30,DC,CCS2,available
+Tangalle Central EV Hub,AC-1,22,AC,TYPE2,available
+Tangalle Central EV Hub,DC-1,60,DC,CCS2|CHADEMO|GBT,available
+Tangalle Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Tangalle Main Street Charging Point,DC-1,120,DC,CCS2,available
+Tangalle Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Tangalle Commercial Zone EV Stop,DC-1,120,DC,CCS2,available
+Tangalle Town East EV Chargers,AC-1,11,AC,TYPE2,available
+Tangalle Town East EV Chargers,DC-1,50,DC,CCS2,available
+Tangalle City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Tangalle City Link Charging Centre,DC-1,50,DC,CCS2,available
+Jaffna Central EV Hub,AC-1,22,AC,TYPE2,available
+Jaffna Central EV Hub,DC-1,150,DC,CCS2,available
+Jaffna Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Jaffna Main Street Charging Point,DC-1,50,DC,CCS2,offline
+Jaffna Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Jaffna Commercial Zone EV Stop,DC-1,60,DC,CCS2|CHADEMO,available
+Jaffna Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Jaffna Town East EV Chargers,DC-1,60,DC,CCS2,available
+Jaffna City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Jaffna City Link Charging Centre,DC-1,90,DC,CCS2|CHADEMO,available
+Kilinochchi Central EV Hub,AC-1,7.4,AC,TYPE2,available
+Kilinochchi Central EV Hub,DC-1,120,DC,CCS2,available
+Kilinochchi Main Street Charging Point,AC-1,11,AC,TYPE2,available
+Kilinochchi Main Street Charging Point,DC-1,60,DC,CCS2,available
+Kilinochchi Commercial Zone EV Stop,AC-1,22,AC,TYPE2,offline
+Kilinochchi Commercial Zone EV Stop,DC-1,60,DC,CCS2,available
+Kilinochchi Town East EV Chargers,AC-1,7.4,AC,TYPE2,available
+Kilinochchi Town East EV Chargers,DC-1,50,DC,CCS2|CHADEMO|GBT,available
+Kilinochchi City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Kilinochchi City Link Charging Centre,DC-1,50,DC,CCS2|CHADEMO,maintenance
+Mannar Central EV Hub,AC-1,22,AC,TYPE2,available
+Mannar Central EV Hub,DC-1,30,DC,CCS2,available
+Mannar Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Mannar Main Street Charging Point,DC-1,90,DC,CCS2|CHADEMO|GBT,available
+Mannar Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Mannar Commercial Zone EV Stop,DC-1,150,DC,CCS2|CHADEMO,available
+Mannar Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Mannar Town East EV Chargers,DC-1,60,DC,CCS2|CHADEMO,available
+Mannar City Link Charging Centre,AC-1,7.4,AC,TYPE2,available
+Mannar City Link Charging Centre,DC-1,30,DC,CCS2|CHADEMO,available
+Vavuniya Central EV Hub,AC-1,22,AC,TYPE2,available
+Vavuniya Central EV Hub,DC-1,150,DC,CCS2|CHADEMO,available
+Vavuniya Main Street Charging Point,AC-1,11,AC,TYPE2,available
+Vavuniya Main Street Charging Point,DC-1,60,DC,CCS2|CHADEMO,available
+Vavuniya Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Vavuniya Commercial Zone EV Stop,DC-1,60,DC,CCS2|CHADEMO,available
+Vavuniya Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Vavuniya Town East EV Chargers,DC-1,150,DC,CCS2|CHADEMO,available
+Vavuniya City Link Charging Centre,AC-1,11,AC,TYPE2,available
+Vavuniya City Link Charging Centre,DC-1,120,DC,CCS2|CHADEMO|GBT,available
+Mullaitivu Central EV Hub,AC-1,7.4,AC,TYPE2,available
+Mullaitivu Central EV Hub,DC-1,60,DC,CCS2,available
+Mullaitivu Main Street Charging Point,AC-1,22,AC,TYPE2,offline
+Mullaitivu Main Street Charging Point,DC-1,150,DC,CCS2|GBT,available
+Mullaitivu Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Mullaitivu Commercial Zone EV Stop,DC-1,60,DC,CCS2,available
+Mullaitivu Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Mullaitivu Town East EV Chargers,DC-1,90,DC,CCS2,available
+Mullaitivu City Link Charging Centre,AC-1,7.4,AC,TYPE2,available
+Mullaitivu City Link Charging Centre,DC-1,90,DC,CCS2|GBT,available
+Trincomalee Central EV Hub,AC-1,11,AC,TYPE2,available
+Trincomalee Central EV Hub,DC-1,60,DC,CCS2,maintenance
+Trincomalee Main Street Charging Point,AC-1,7.4,AC,TYPE2,available
+Trincomalee Main Street Charging Point,DC-1,50,DC,CCS2|CHADEMO,available
+Trincomalee Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Trincomalee Commercial Zone EV Stop,DC-1,60,DC,CCS2|CHADEMO,available
+Trincomalee Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Trincomalee Town East EV Chargers,DC-1,30,DC,CCS2|CHADEMO,available
+Trincomalee City Link Charging Centre,AC-1,7.4,AC,TYPE2,available
+Trincomalee City Link Charging Centre,DC-1,50,DC,CCS2|CHADEMO,available
+Batticaloa Central EV Hub,AC-1,22,AC,TYPE2,available
+Batticaloa Central EV Hub,DC-1,60,DC,CCS2|CHADEMO,available
+Batticaloa Main Street Charging Point,AC-1,7.4,AC,TYPE2,available
+Batticaloa Main Street Charging Point,DC-1,60,DC,CCS2,available
+Batticaloa Commercial Zone EV Stop,AC-1,7.4,AC,TYPE2,available
+Batticaloa Commercial Zone EV Stop,DC-1,30,DC,CCS2|GBT,available
+Batticaloa Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Batticaloa Town East EV Chargers,DC-1,120,DC,CCS2|CHADEMO,available
+Batticaloa City Link Charging Centre,AC-1,7.4,AC,TYPE2,available
+Batticaloa City Link Charging Centre,DC-1,120,DC,CCS2,available
+Ampara Central EV Hub,AC-1,22,AC,TYPE2,available
+Ampara Central EV Hub,DC-1,50,DC,CCS2|CHADEMO|GBT,available
+Ampara Main Street Charging Point,AC-1,11,AC,TYPE2,available
+Ampara Main Street Charging Point,DC-1,120,DC,CCS2,available
+Ampara Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Ampara Commercial Zone EV Stop,DC-1,150,DC,CCS2|CHADEMO|GBT,available
+Ampara Town East EV Chargers,AC-1,7.4,AC,TYPE2,available
+Ampara Town East EV Chargers,DC-1,60,DC,CCS2,available
+Ampara City Link Charging Centre,AC-1,7.4,AC,TYPE2,available
+Ampara City Link Charging Centre,DC-1,50,DC,CCS2,available
+Kalmunai Central EV Hub,AC-1,11,AC,TYPE2,available
+Kalmunai Central EV Hub,DC-1,50,DC,CCS2|CHADEMO,available
+Kalmunai Main Street Charging Point,AC-1,7.4,AC,TYPE2,available
+Kalmunai Main Street Charging Point,DC-1,30,DC,CCS2,maintenance
+Kalmunai Commercial Zone EV Stop,AC-1,11,AC,TYPE2,available
+Kalmunai Commercial Zone EV Stop,DC-1,50,DC,CCS2|GBT,available
+Kalmunai Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Kalmunai Town East EV Chargers,DC-1,50,DC,CCS2|CHADEMO|GBT,available
+Kalmunai City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Kalmunai City Link Charging Centre,DC-1,30,DC,CCS2|CHADEMO|GBT,available
+Kurunegala Central EV Hub,AC-1,11,AC,TYPE2,available
+Kurunegala Central EV Hub,DC-1,120,DC,CCS2|CHADEMO,available
+Kurunegala Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Kurunegala Main Street Charging Point,DC-1,150,DC,CCS2,available
+Kurunegala Commercial Zone EV Stop,AC-1,7.4,AC,TYPE2,available
+Kurunegala Commercial Zone EV Stop,DC-1,50,DC,CCS2|CHADEMO,available
+Kurunegala Town East EV Chargers,AC-1,11,AC,TYPE2,available
+Kurunegala Town East EV Chargers,DC-1,150,DC,CCS2|CHADEMO,available
+Kurunegala City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Kurunegala City Link Charging Centre,DC-1,90,DC,CCS2|CHADEMO|GBT,maintenance
+Puttalam Central EV Hub,AC-1,22,AC,TYPE2,available
+Puttalam Central EV Hub,DC-1,30,DC,CCS2|CHADEMO|GBT,available
+Puttalam Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Puttalam Main Street Charging Point,DC-1,150,DC,CCS2,available
+Puttalam Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Puttalam Commercial Zone EV Stop,DC-1,60,DC,CCS2|CHADEMO|GBT,available
+Puttalam Town East EV Chargers,AC-1,7.4,AC,TYPE2,available
+Puttalam Town East EV Chargers,DC-1,90,DC,CCS2,available
+Puttalam City Link Charging Centre,AC-1,7.4,AC,TYPE2,available
+Puttalam City Link Charging Centre,DC-1,50,DC,CCS2,available
+Chilaw Central EV Hub,AC-1,22,AC,TYPE2,available
+Chilaw Central EV Hub,DC-1,120,DC,CCS2,available
+Chilaw Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Chilaw Main Street Charging Point,DC-1,120,DC,CCS2,available
+Chilaw Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Chilaw Commercial Zone EV Stop,DC-1,60,DC,CCS2,maintenance
+Chilaw Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Chilaw Town East EV Chargers,DC-1,30,DC,CCS2,available
+Chilaw City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Chilaw City Link Charging Centre,DC-1,60,DC,CCS2,available
+Anuradhapura Central EV Hub,AC-1,22,AC,TYPE2,available
+Anuradhapura Central EV Hub,DC-1,90,DC,CCS2,available
+Anuradhapura Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Anuradhapura Main Street Charging Point,DC-1,120,DC,CCS2|CHADEMO|GBT,available
+Anuradhapura Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Anuradhapura Commercial Zone EV Stop,DC-1,50,DC,CCS2,available
+Anuradhapura Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Anuradhapura Town East EV Chargers,DC-1,50,DC,CCS2|CHADEMO,available
+Anuradhapura City Link Charging Centre,AC-1,11,AC,TYPE2,available
+Anuradhapura City Link Charging Centre,DC-1,60,DC,CCS2,available
+Polonnaruwa Central EV Hub,AC-1,22,AC,TYPE2,available
+Polonnaruwa Central EV Hub,DC-1,150,DC,CCS2,available
+Polonnaruwa Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Polonnaruwa Main Street Charging Point,DC-1,60,DC,CCS2|CHADEMO|GBT,available
+Polonnaruwa Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Polonnaruwa Commercial Zone EV Stop,DC-1,120,DC,CCS2|CHADEMO,available
+Polonnaruwa Town East EV Chargers,AC-1,11,AC,TYPE2,available
+Polonnaruwa Town East EV Chargers,DC-1,90,DC,CCS2|GBT,available
+Polonnaruwa City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Polonnaruwa City Link Charging Centre,DC-1,30,DC,CCS2,available
+Badulla Central EV Hub,AC-1,22,AC,TYPE2,available
+Badulla Central EV Hub,DC-1,60,DC,CCS2|CHADEMO|GBT,available
+Badulla Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Badulla Main Street Charging Point,DC-1,120,DC,CCS2|GBT,available
+Badulla Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Badulla Commercial Zone EV Stop,DC-1,120,DC,CCS2,available
+Badulla Town East EV Chargers,AC-1,7.4,AC,TYPE2,available
+Badulla Town East EV Chargers,DC-1,150,DC,CCS2|GBT,available
+Badulla City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Badulla City Link Charging Centre,DC-1,60,DC,CCS2|GBT,available
+Monaragala Central EV Hub,AC-1,22,AC,TYPE2,available
+Monaragala Central EV Hub,DC-1,60,DC,CCS2|CHADEMO,available
+Monaragala Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Monaragala Main Street Charging Point,DC-1,50,DC,CCS2|CHADEMO|GBT,available
+Monaragala Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Monaragala Commercial Zone EV Stop,DC-1,90,DC,CCS2|GBT,available
+Monaragala Town East EV Chargers,AC-1,22,AC,TYPE2,maintenance
+Monaragala Town East EV Chargers,DC-1,90,DC,CCS2|GBT,available
+Monaragala City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Monaragala City Link Charging Centre,DC-1,50,DC,CCS2|GBT,available
+Ratnapura Central EV Hub,AC-1,22,AC,TYPE2,available
+Ratnapura Central EV Hub,DC-1,50,DC,CCS2|GBT,available
+Ratnapura Main Street Charging Point,AC-1,22,AC,TYPE2,available
+Ratnapura Main Street Charging Point,DC-1,120,DC,CCS2,available
+Ratnapura Commercial Zone EV Stop,AC-1,22,AC,TYPE2,available
+Ratnapura Commercial Zone EV Stop,DC-1,150,DC,CCS2|CHADEMO|GBT,available
+Ratnapura Town East EV Chargers,AC-1,22,AC,TYPE2,available
+Ratnapura Town East EV Chargers,DC-1,150,DC,CCS2,maintenance
+Ratnapura City Link Charging Centre,AC-1,22,AC,TYPE2,available
+Ratnapura City Link Charging Centre,DC-1,50,DC,CCS2|CHADEMO,available
+Kegalle Central EV Hub,AC-1,7.4,AC,TYPE2,offline
+Kegalle Central EV Hub,DC-1,50,DC,CCS2,available
+Kegalle Main Street Charging Point,AC-1,11,AC,TYPE2,offline
+Kegalle Main Street Charging Point,DC-1,120,DC,CCS2|CHADEMO,available
+Kegalle Commercial Zone EV Stop,AC-1,22,AC,TYPE2,offline
+Kegalle Commercial Zone EV Stop,DC-1,60,DC,CCS2,available
+Kegalle Town East EV Chargers,AC-1,7.4,AC,TYPE2,available
+Kegalle Town East EV Chargers,DC-1,120,DC,CCS2,available
+Kegalle City Link Charging Centre,AC-1,22,AC,TYPE2,offline
+Kegalle City Link Charging Centre,DC-1,30,DC,CCS2|CHADEMO,available

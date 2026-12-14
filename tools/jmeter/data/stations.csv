@@ -1,0 +1,151 @@
+name,address,city,lat,lng,open,close,closed_days,amenities,phone,status,description
+Colombo Central EV Hub,"Town Centre, Colombo",Colombo,6.928223,79.862549,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Colombo Main Street Charging Point,"Main Street, Colombo",Colombo,6.930769,79.863802,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Colombo Commercial Zone EV Stop,"Commercial Zone, Colombo",Colombo,6.923871,79.864942,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Colombo Town East EV Chargers,"Eastern Town Area, Colombo",Colombo,6.928498,79.867357,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Colombo City Link Charging Centre,"City Link Road, Colombo",Colombo,6.932159,79.858671,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Negombo Beach Road Chargers,"88 Lewis Place, Negombo",Negombo,7.2183,79.8436,07:00,21:00,sun,parking|convenience_store,,active,
+Negombo Main Street Charging Point,"Main Street, Negombo",Negombo,7.212964,79.836225,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Negombo Commercial Zone EV Stop,"Commercial Zone, Negombo",Negombo,7.205257,79.837475,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Negombo Town East EV Chargers,"Eastern Town Area, Negombo",Negombo,7.209866,79.840283,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Negombo City Link Charging Centre,"City Link Road, Negombo",Negombo,7.213755,79.831440,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Gampaha Central EV Hub,"Town Centre, Gampaha",Gampaha,7.088122,80.015303,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Gampaha Main Street Charging Point,"Main Street, Gampaha",Gampaha,7.090712,80.016837,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Gampaha Commercial Zone EV Stop,"Commercial Zone, Gampaha",Gampaha,7.083913,80.018177,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Gampaha Town East EV Chargers,"Eastern Town Area, Gampaha",Gampaha,7.088257,80.020690,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Gampaha City Link Charging Centre,"City Link Road, Gampaha",Gampaha,7.092294,80.012032,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Kalutara Central EV Hub,"Town Centre, Kalutara",Kalutara,6.586484,79.962237,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Kalutara Main Street Charging Point,"Main Street, Kalutara",Kalutara,6.589224,79.963462,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Kalutara Commercial Zone EV Stop,"Commercial Zone, Kalutara",Kalutara,6.581574,79.964655,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Kalutara Town East EV Chargers,"Eastern Town Area, Kalutara",Kalutara,6.586731,79.966875,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Kalutara City Link Charging Centre,"City Link Road, Kalutara",Kalutara,6.590193,79.958311,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Panadura Central EV Hub,"Town Centre, Panadura",Panadura,6.714211,79.905481,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Panadura Main Street Charging Point,"Main Street, Panadura",Panadura,6.716716,79.906709,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Panadura Commercial Zone EV Stop,"Commercial Zone, Panadura",Panadura,6.709433,79.908083,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Panadura Town East EV Chargers,"Eastern Town Area, Panadura",Panadura,6.714162,79.910285,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Panadura City Link Charging Centre,"City Link Road, Panadura",Panadura,6.718370,79.901938,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Kandy Lake Charging Point,"12 Dalada Veediya, Kandy",Kandy,7.2931,80.6413,06:00,22:00,,parking|restroom|cafe,0812223344,active,Next to the lake car park
+Kandy Main Street Charging Point,"Main Street, Kandy",Kandy,7.300367,80.640613,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Kandy Commercial Zone EV Stop,"Commercial Zone, Kandy",Kandy,7.292950,80.641806,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Kandy Town East EV Chargers,"Eastern Town Area, Kandy",Kandy,7.297563,80.644256,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Kandy City Link Charging Centre,"City Link Road, Kandy",Kandy,7.301329,80.635765,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Matale Central EV Hub,"Town Centre, Matale",Matale,7.468528,80.624295,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Matale Main Street Charging Point,"Main Street, Matale",Matale,7.471108,80.625582,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Matale Commercial Zone EV Stop,"Commercial Zone, Matale",Matale,7.463832,80.626782,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Matale Town East EV Chargers,"Eastern Town Area, Matale",Matale,7.468456,80.629171,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Matale City Link Charging Centre,"City Link Road, Matale",Matale,7.472469,80.620716,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Nuwara Eliya Central EV Hub,"Town Centre, Nuwara Eliya",Nuwara Eliya,6.971837,80.784433,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Nuwara Eliya Main Street Charging Point,"Main Street, Nuwara Eliya",Nuwara Eliya,6.974752,80.785175,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Nuwara Eliya Commercial Zone EV Stop,"Commercial Zone, Nuwara Eliya",Nuwara Eliya,6.967319,80.786935,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Nuwara Eliya Town East EV Chargers,"Eastern Town Area, Nuwara Eliya",Nuwara Eliya,6.971585,80.789245,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Nuwara Eliya City Link Charging Centre,"City Link Road, Nuwara Eliya",Nuwara Eliya,6.975652,80.780055,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Galle Fort EV Stop,"45 Church Street, Galle Fort",Galle,6.0269,80.2170,00:00,24:00,,parking|food|wifi,0912234567,active,Open 24 hours
+Galle Main Street Charging Point,"Main Street, Galle",Galle,6.056879,80.223473,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Galle Commercial Zone EV Stop,"Commercial Zone, Galle",Galle,6.050332,80.224442,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Galle Town East EV Chargers,"Eastern Town Area, Galle",Galle,6.054432,80.226801,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Galle City Link Charging Centre,"City Link Road, Galle",Galle,6.058837,80.218570,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Matara Central EV Hub,"Town Centre, Matara",Matara,5.950246,80.547999,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Matara Main Street Charging Point,"Main Street, Matara",Matara,5.953485,80.549562,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Matara Commercial Zone EV Stop,"Commercial Zone, Matara",Matara,5.946187,80.550877,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Matara Town East EV Chargers,"Eastern Town Area, Matara",Matara,5.950931,80.553095,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Matara City Link Charging Centre,"City Link Road, Matara",Matara,5.954789,80.544254,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Hambantota Central EV Hub,"Town Centre, Hambantota",Hambantota,6.125141,81.123239,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Hambantota Main Street Charging Point,"Main Street, Hambantota",Hambantota,6.128545,81.124047,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Hambantota Commercial Zone EV Stop,"Commercial Zone, Hambantota",Hambantota,6.121440,81.125318,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Hambantota Town East EV Chargers,"Eastern Town Area, Hambantota",Hambantota,6.125985,81.127606,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Hambantota City Link Charging Centre,"City Link Road, Hambantota",Hambantota,6.129616,81.119172,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Tangalle Central EV Hub,"Town Centre, Tangalle",Tangalle,6.025257,80.795158,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Tangalle Main Street Charging Point,"Main Street, Tangalle",Tangalle,6.028092,80.796429,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Tangalle Commercial Zone EV Stop,"Commercial Zone, Tangalle",Tangalle,6.021066,80.797806,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Tangalle Town East EV Chargers,"Eastern Town Area, Tangalle",Tangalle,6.025091,80.799748,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Tangalle City Link Charging Centre,"City Link Road, Tangalle",Tangalle,6.029360,80.791304,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Jaffna Central EV Hub,"Town Centre, Jaffna",Jaffna,9.669465,80.008424,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Jaffna Main Street Charging Point,"Main Street, Jaffna",Jaffna,9.672309,80.009670,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Jaffna Commercial Zone EV Stop,"Commercial Zone, Jaffna",Jaffna,9.664775,80.011399,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Jaffna Town East EV Chargers,"Eastern Town Area, Jaffna",Jaffna,9.669602,80.013310,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Jaffna City Link Charging Centre,"City Link Road, Jaffna",Jaffna,9.673265,80.004799,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Kilinochchi Central EV Hub,"Town Centre, Kilinochchi",Kilinochchi,9.381351,80.378487,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Kilinochchi Main Street Charging Point,"Main Street, Kilinochchi",Kilinochchi,9.384275,80.379274,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Kilinochchi Commercial Zone EV Stop,"Commercial Zone, Kilinochchi",Kilinochchi,9.376706,80.380765,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Kilinochchi Town East EV Chargers,"Eastern Town Area, Kilinochchi",Kilinochchi,9.381209,80.382866,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Kilinochchi City Link Charging Centre,"City Link Road, Kilinochchi",Kilinochchi,9.385345,80.374691,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Mannar Central EV Hub,"Town Centre, Mannar",Mannar,8.981514,79.905928,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Mannar Main Street Charging Point,"Main Street, Mannar",Mannar,8.984416,79.907106,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Mannar Commercial Zone EV Stop,"Commercial Zone, Mannar",Mannar,8.977167,79.907790,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Mannar Town East EV Chargers,"Eastern Town Area, Mannar",Mannar,8.981981,79.910618,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Mannar City Link Charging Centre,"City Link Road, Mannar",Mannar,8.985664,79.902003,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Vavuniya Central EV Hub,"Town Centre, Vavuniya",Vavuniya,8.752482,80.498490,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Vavuniya Main Street Charging Point,"Main Street, Vavuniya",Vavuniya,8.755220,80.499842,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Vavuniya Commercial Zone EV Stop,"Commercial Zone, Vavuniya",Vavuniya,8.747572,80.501141,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Vavuniya Town East EV Chargers,"Eastern Town Area, Vavuniya",Vavuniya,8.752469,80.503347,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Vavuniya City Link Charging Centre,"City Link Road, Vavuniya",Vavuniya,8.756748,80.494854,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Mullaitivu Central EV Hub,"Town Centre, Mullaitivu",Mullaitivu,9.268203,80.813942,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Mullaitivu Main Street Charging Point,"Main Street, Mullaitivu",Mullaitivu,9.270584,80.815104,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Mullaitivu Commercial Zone EV Stop,"Commercial Zone, Mullaitivu",Mullaitivu,9.263742,80.816455,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Mullaitivu Town East EV Chargers,"Eastern Town Area, Mullaitivu",Mullaitivu,9.268101,80.818605,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Mullaitivu City Link Charging Centre,"City Link Road, Mullaitivu",Mullaitivu,9.272153,80.810404,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Trincomalee Central EV Hub,"Town Centre, Trincomalee",Trincomalee,8.578830,81.230362,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Trincomalee Main Street Charging Point,"Main Street, Trincomalee",Trincomalee,8.581611,81.231108,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Trincomalee Commercial Zone EV Stop,"Commercial Zone, Trincomalee",Trincomalee,8.574020,81.232614,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Trincomalee Town East EV Chargers,"Eastern Town Area, Trincomalee",Trincomalee,8.579173,81.234727,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Trincomalee City Link Charging Centre,"City Link Road, Trincomalee",Trincomalee,8.582479,81.226271,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Batticaloa Central EV Hub,"Town Centre, Batticaloa",Batticaloa,7.717952,81.703446,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Batticaloa Main Street Charging Point,"Main Street, Batticaloa",Batticaloa,7.720862,81.704887,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Batticaloa Commercial Zone EV Stop,"Commercial Zone, Batticaloa",Batticaloa,7.713742,81.705971,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Batticaloa Town East EV Chargers,"Eastern Town Area, Batticaloa",Batticaloa,7.718483,81.708063,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Batticaloa City Link Charging Centre,"City Link Road, Batticaloa",Batticaloa,7.722032,81.699641,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Ampara Central EV Hub,"Town Centre, Ampara",Ampara,7.298447,81.683298,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Ampara Main Street Charging Point,"Main Street, Ampara",Ampara,7.301345,81.684237,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Ampara Commercial Zone EV Stop,"Commercial Zone, Ampara",Ampara,7.294099,81.685548,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Ampara Town East EV Chargers,"Eastern Town Area, Ampara",Ampara,7.298384,81.688062,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Ampara City Link Charging Centre,"City Link Road, Ampara",Ampara,7.302278,81.679329,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Kalmunai Central EV Hub,"Town Centre, Kalmunai",Kalmunai,7.414642,81.828911,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Kalmunai Main Street Charging Point,"Main Street, Kalmunai",Kalmunai,7.417901,81.830107,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Kalmunai Commercial Zone EV Stop,"Commercial Zone, Kalmunai",Kalmunai,7.410505,81.831442,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Kalmunai Town East EV Chargers,"Eastern Town Area, Kalmunai",Kalmunai,7.414984,81.833823,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Kalmunai City Link Charging Centre,"City Link Road, Kalmunai",Kalmunai,7.418613,81.825177,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Kurunegala Central EV Hub,"Town Centre, Kurunegala",Kurunegala,7.486819,80.366144,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Kurunegala Main Street Charging Point,"Main Street, Kurunegala",Kurunegala,7.490339,80.366882,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Kurunegala Commercial Zone EV Stop,"Commercial Zone, Kurunegala",Kurunegala,7.482732,80.368704,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Kurunegala Town East EV Chargers,"Eastern Town Area, Kurunegala",Kurunegala,7.487478,80.370797,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Kurunegala City Link Charging Centre,"City Link Road, Kurunegala",Kurunegala,7.491342,80.361970,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Puttalam Central EV Hub,"Town Centre, Puttalam",Puttalam,8.037347,79.836220,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Puttalam Main Street Charging Point,"Main Street, Puttalam",Puttalam,8.039907,79.837856,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Puttalam Commercial Zone EV Stop,"Commercial Zone, Puttalam",Puttalam,8.033001,79.838654,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Puttalam Town East EV Chargers,"Eastern Town Area, Puttalam",Puttalam,8.037403,79.840900,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Puttalam City Link Charging Centre,"City Link Road, Puttalam",Puttalam,8.041251,79.832873,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Chilaw Central EV Hub,"Town Centre, Chilaw",Chilaw,7.576658,79.796770,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Chilaw Main Street Charging Point,"Main Street, Chilaw",Chilaw,7.579797,79.798359,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Chilaw Commercial Zone EV Stop,"Commercial Zone, Chilaw",Chilaw,7.572195,79.799501,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Chilaw Town East EV Chargers,"Eastern Town Area, Chilaw",Chilaw,7.577104,79.801867,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Chilaw City Link Charging Centre,"City Link Road, Chilaw",Chilaw,7.580623,79.793285,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Anuradhapura Central EV Hub,"Town Centre, Anuradhapura",Anuradhapura,8.315989,80.415827,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Anuradhapura Main Street Charging Point,"Main Street, Anuradhapura",Anuradhapura,8.318563,80.417683,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Anuradhapura Commercial Zone EV Stop,"Commercial Zone, Anuradhapura",Anuradhapura,8.311602,80.418902,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Anuradhapura Town East EV Chargers,"Eastern Town Area, Anuradhapura",Anuradhapura,8.316003,80.420797,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Anuradhapura City Link Charging Centre,"City Link Road, Anuradhapura",Anuradhapura,8.320025,80.412469,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Polonnaruwa Central EV Hub,"Town Centre, Polonnaruwa",Polonnaruwa,7.940924,81.020131,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Polonnaruwa Main Street Charging Point,"Main Street, Polonnaruwa",Polonnaruwa,7.943865,81.021304,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Polonnaruwa Commercial Zone EV Stop,"Commercial Zone, Polonnaruwa",Polonnaruwa,7.936662,81.022534,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Polonnaruwa Town East EV Chargers,"Eastern Town Area, Polonnaruwa",Polonnaruwa,7.941336,81.024534,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Polonnaruwa City Link Charging Centre,"City Link Road, Polonnaruwa",Polonnaruwa,7.945052,81.016182,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Badulla Central EV Hub,"Town Centre, Badulla",Badulla,6.990306,81.056815,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Badulla Main Street Charging Point,"Main Street, Badulla",Badulla,6.993224,81.057868,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Badulla Commercial Zone EV Stop,"Commercial Zone, Badulla",Badulla,6.985947,81.059191,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Badulla Town East EV Chargers,"Eastern Town Area, Badulla",Badulla,6.990583,81.061786,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Badulla City Link Charging Centre,"City Link Road, Badulla",Badulla,6.994292,81.053431,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Monaragala Central EV Hub,"Town Centre, Monaragala",Monaragala,6.873692,81.351655,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Monaragala Main Street Charging Point,"Main Street, Monaragala",Monaragala,6.876431,81.353341,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Monaragala Commercial Zone EV Stop,"Commercial Zone, Monaragala",Monaragala,6.869439,81.354494,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Monaragala Town East EV Chargers,"Eastern Town Area, Monaragala",Monaragala,6.873745,81.356384,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Monaragala City Link Charging Centre,"City Link Road, Monaragala",Monaragala,6.877683,81.347975,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Ratnapura Central EV Hub,"Town Centre, Ratnapura",Ratnapura,6.683583,80.400547,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Ratnapura Main Street Charging Point,"Main Street, Ratnapura",Ratnapura,6.686195,80.401943,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Ratnapura Commercial Zone EV Stop,"Commercial Zone, Ratnapura",Ratnapura,6.679205,80.402842,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Ratnapura Town East EV Chargers,"Eastern Town Area, Ratnapura",Ratnapura,6.683738,80.405135,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Ratnapura City Link Charging Centre,"City Link Road, Ratnapura",Ratnapura,6.687585,80.396721,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.
+Kegalle Central EV Hub,"Town Centre, Kegalle",Kegalle,7.252258,80.347585,00:00,24:00,,parking|restroom|wifi,,active,Sample town-centre charging hub.
+Kegalle Main Street Charging Point,"Main Street, Kegalle",Kegalle,7.255035,80.348987,06:00,22:00,,parking|restroom|cafe,,active,Sample main-street charging point.
+Kegalle Commercial Zone EV Stop,"Commercial Zone, Kegalle",Kegalle,7.247891,80.350135,07:00,21:00,,parking|food|wifi,,active,Sample commercial-area EV stop.
+Kegalle Town East EV Chargers,"Eastern Town Area, Kegalle",Kegalle,7.252250,80.352054,07:00,21:00,sun,parking|convenience_store,,active,Sample charging point in the eastern town area.
+Kegalle City Link Charging Centre,"City Link Road, Kegalle",Kegalle,7.256147,80.343661,00:00,24:00,,parking|restroom|convenience_store,,active,Sample charging centre for intercity travel.

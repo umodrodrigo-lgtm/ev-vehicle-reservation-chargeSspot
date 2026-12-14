@@ -1,0 +1,21 @@
+{
+  "name": "chargespot",
+  "private": true,
+  "description": "ChargeSpot — EV charging reservation system (monorepo)",
+  "workspaces": [
+    "packages/ui",
+    "web",
+    "admin"
+  ],
+  "scripts": {
+    "dev:api": "cd backend && go run ./cmd/api",
+    "dev:web": "npm run dev -w web",
+    "dev:admin": "npm run dev -w admin",
+    "build": "npm run build -w web && npm run build -w admin",
+    "typecheck": "npm run typecheck -w web && npm run typecheck -w admin",
+    "lint": "npm run lint -w web && npm run lint -w admin"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

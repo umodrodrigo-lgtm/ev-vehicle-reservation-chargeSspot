@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0E7490" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>ChargeSpot — Find & reserve EV chargers in Sri Lanka</title>
+    <meta
+      name="description"
+      content="Find compatible EV charging stations near you, check live availability and reserve a charging slot in seconds."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ChargeSpot" />
+    <meta property="og:title" content="ChargeSpot — Find & reserve EV chargers" />
+    <meta
+      property="og:description"
+      content="Live charger availability, connector compatibility for your car, and guaranteed time slots."
+    />
+    <script>
+      // Apply saved theme before paint to avoid a light/dark flash.
+      (function () {
+        try {
+          var t = localStorage.getItem('chargespot-theme') || 'system';
+          var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

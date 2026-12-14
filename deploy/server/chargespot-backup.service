@@ -1,0 +1,9 @@
+[Unit]
+Description=ChargeSpot database backup
+After=postgresql-16.service
+Requires=postgresql-16.service
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/opt/chargespot/bin/backup.sh

@@ -1,0 +1,1440 @@
+openapi: 3.0.3
+info:
+  title: ChargeSpot API
+  version: 0.7.0
+  description: |
+    EV charging reservation API. All timestamps are UTC (RFC 3339); clients display them in Asia/Colombo.
+
+    **Errors** always use the envelope `{"error":{"code","message","details"}}`.
+    `details` maps JSON field names to messages for `validation_error`.
+
+    **Auth**: short-lived access JWT in `Authorization: Bearer <token>`. The refresh token is an
+    opaque, rotating token delivered as an HttpOnly cookie (`cs_rt` for the web app, `cs_admin_rt`
+    for the admin app, path `/api/v1/auth`). API clients may send `"refresh_in_body": true` to
+    receive it in the JSON body instead. Re-using a rotated refresh token revokes the whole session family.
+
+    Implemented so far: auth, profile, admin booking rules (Phase 1); vehicle catalog, my vehicles,
+    station / charger search with compatibility, favorites (Phase 2); public site contact form and stats (Phase 3);
+    booking engine (rules, availability, quote, hold, confirm, cancel) and notifications (Phase 5).
+    Other groups arrive in later phases.
+servers:
+  - url: http://localhost:4000/api/v1
+tags:
+  - name: Auth
+  - name: Me
+  - name: Vehicle catalog
+  - name: My vehicles
+  - name: Stations
+  - name: Favorites
+  - name: Reviews
+  - name: Site
+  - name: Bookings
+  - name: Notifications
+  - name: Admin · Settings
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create a client account and start a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/Session' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in with email or phone
+      description: Use `scope=admin` from the admin app; non-admins get 403.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate the refresh token and get a new access token
+      description: Reads the refresh cookie for `scope` (default web), or `refresh_token` from the body.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the current refresh token and clear the cookie
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '204': { description: Signed out }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Email a password reset link (always 202)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        '202': { $ref: '#/components/responses/Message' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Set a new password with a reset token (signs out all sessions)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { $ref: '#/components/schemas/Password' }
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /me:
+    get:
+      tags: [Me]
+      summary: Current user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [Me]
+      summary: Update profile and notification preferences
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name: { type: string, minLength: 2, maxLength: 120 }
+                phone: { type: string, example: '0771234567' }
+                notify_email: { type: boolean }
+                notify_in_app: { type: boolean }
+      responses:
+        '200':
+          description: Updated
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /me/password:
+    put:
+      tags: [Me]
+      summary: Change password (signs out other sessions)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string }
+                new_password: { $ref: '#/components/schemas/Password' }
+      responses:
+        '204': { description: Changed }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/settings/booking-rules:
+    get:
+      tags: [Admin · Settings]
+      summary: Get global booking rules
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/BookingRules' } } }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Admin · Settings]
+      summary: Update global booking rules (audited)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingRulesInput' }
+      responses:
+        '200':
+          description: Updated
+          content: { application/json: { schema: { $ref: '#/components/schemas/BookingRules' } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /vehicles/catalog/brands:
+    get:
+      tags: [Vehicle catalog]
+      summary: Brands that have at least one active variant
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Brand' } } } } } } }
+  /vehicles/catalog/brands/{id}/models:
+    get:
+      tags: [Vehicle catalog]
+      summary: Models of a brand
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Model' } } } } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /vehicles/catalog/models/{id}/variants:
+    get:
+      tags: [Vehicle catalog]
+      summary: Variants of a model with auto-filled specs and connectors
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Variant' } } } } } } }
+  /vehicles/catalog/variants/{id}:
+    get:
+      tags: [Vehicle catalog]
+      summary: One variant with brand and model names
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Variant' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /connector-types:
+    get:
+      tags: [Stations]
+      summary: Connector types (TYPE2, CCS2, CHADEMO, GBT)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/ConnectorType' } } } } } } }
+  /me/vehicles:
+    get:
+      tags: [My vehicles]
+      summary: My vehicles (default first)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/UserVehicle' } } } } } } }
+    post:
+      tags: [My vehicles]
+      summary: Add a vehicle by picking a catalog variant (specs are never typed)
+      description: The first vehicle becomes the default automatically. Max 10 vehicles. Plates are upper-cased.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variant_id]
+              properties:
+                variant_id: { type: string, format: uuid }
+                nickname: { type: string, maxLength: 40 }
+                plate_no: { type: string, maxLength: 15, example: CAB-1234 }
+                is_default: { type: boolean }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/UserVehicle' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /me/vehicles/{id}:
+    get:
+      tags: [My vehicles]
+      summary: One of my vehicles
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UserVehicle' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [My vehicles]
+      summary: Edit nickname / plate (omit to keep, empty string to clear)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname: { type: string, maxLength: 40 }
+                plate_no: { type: string, maxLength: 15 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UserVehicle' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [My vehicles]
+      summary: Remove a vehicle (409 vehicle_in_use if it has an active booking)
+      description: If the default is removed, the oldest remaining vehicle becomes the default.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Removed }
+        '409': { $ref: '#/components/responses/Error' }
+  /me/vehicles/{id}/default:
+    post:
+      tags: [My vehicles]
+      summary: Make this the default vehicle
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UserVehicle' } } } }
+  /me/vehicle-requests:
+    get:
+      tags: [My vehicles]
+      summary: My "can't find my car" requests
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [My vehicles]
+      summary: Ask admins to add a missing car (max 5 pending)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [brand_name, model_name]
+              properties:
+                brand_name: { type: string, maxLength: 60 }
+                model_name: { type: string, maxLength: 60 }
+                variant_name: { type: string, maxLength: 80 }
+                year: { type: integer, minimum: 2000, maximum: 2100 }
+                notes: { type: string, maxLength: 1000 }
+      responses:
+        '201': { description: Created }
+        '422': { $ref: '#/components/responses/Error' }
+  /stations:
+    get:
+      tags: [Stations]
+      summary: Search stations (PostGIS), sorted by distance when lat/lng are given
+      description: |
+        Charger-level filters (connector, current, min_power_kw, available) must all be met by the
+        same charger. `vehicle_id` (signed in) or `variant_id` restricts results to stations with a
+        compatible charger (shared connector; AC only for cars without DC) and fills
+        `chargers_compatible`. A Bearer token is optional; when present, `is_favorite` is filled.
+      parameters:
+        - { name: lat, in: query, schema: { type: number } }
+        - { name: lng, in: query, schema: { type: number } }
+        - { name: radius_km, in: query, schema: { type: number, default: 25, maximum: 300 } }
+        - { name: q, in: query, schema: { type: string }, description: Name / address / city text }
+        - { name: city, in: query, schema: { type: string } }
+        - { name: connector, in: query, schema: { type: string }, description: 'Comma list, e.g. CCS2,TYPE2' }
+        - { name: current, in: query, schema: { type: string, enum: [AC, DC] } }
+        - { name: min_power_kw, in: query, schema: { type: number } }
+        - { name: open_now, in: query, schema: { type: boolean } }
+        - { name: available, in: query, schema: { type: boolean }, description: A matching charger is available right now }
+        - { name: vehicle_id, in: query, schema: { type: string, format: uuid } }
+        - { name: variant_id, in: query, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, default: 20, maximum: 200 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StationList' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /stations/cities:
+    get:
+      tags: [Stations]
+      summary: Cities with active stations
+      responses:
+        '200': { description: OK }
+  /stations/{id}:
+    get:
+      tags: [Stations]
+      summary: Station detail with chargers, live status and optional compatibility
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: vehicle_id, in: query, schema: { type: string, format: uuid } }
+        - { name: variant_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StationDetail' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /stations/{id}/chargers:
+    get:
+      tags: [Stations]
+      summary: Chargers of a station
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: vehicle_id, in: query, schema: { type: string, format: uuid } }
+        - { name: variant_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Charger' } } } } } } }
+  /chargers/{id}:
+    get:
+      tags: [Stations]
+      summary: One charger with live status
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: vehicle_id, in: query, schema: { type: string, format: uuid } }
+        - { name: variant_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Charger' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /me/favorites:
+    get:
+      tags: [Favorites]
+      summary: My favorite stations (same filters as /stations)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StationList' } } } }
+  /me/favorites/{station_id}:
+    put:
+      tags: [Favorites]
+      summary: Add a favorite (idempotent)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: station_id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '204': { description: Added }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Favorites]
+      summary: Remove a favorite
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: station_id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '204': { description: Removed }
+  /stations/{id}/reviews:
+    get:
+      tags: [Reviews]
+      summary: Published reviews of a station, newest first, with a 1–5 star breakdown
+      description: Authors are shown as first name and last initial. With a bearer token, `is_mine` marks the caller's review.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StationReviews' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /me/reviews/{station_id}:
+    get:
+      tags: [Reviews]
+      summary: My review of a station (any status, including hidden)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: station_id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyReview' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Reviews]
+      summary: Create or edit my review (one per station)
+      description: Editing keeps the moderation status, so a hidden review stays hidden. A blank comment is stored as null. The station's average rating and count update automatically.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: station_id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, maxLength: 2000, nullable: true }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/MyReview' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Reviews]
+      summary: Delete my review
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: station_id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Error' }
+  /contact:
+    post:
+      tags: [Site]
+      summary: Send a contact-form message (stored for admins)
+      description: Rate-limited per IP (5/min, burst 3). `website` is a honeypot; when filled the request succeeds but nothing is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, subject, message]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                email: { type: string, format: email }
+                subject: { type: string, minLength: 2, maxLength: 200 }
+                message: { type: string, minLength: 10, maxLength: 5000 }
+                website: { type: string, description: Honeypot; leave empty }
+      responses:
+        '201': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /stats:
+    get:
+      tags: [Site]
+      summary: Network headline numbers for the home page (cached 60 s)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stations: { type: integer }
+                  cities: { type: integer }
+                  chargers: { type: integer }
+                  dc_chargers: { type: integer }
+                  available_now: { type: integer }
+                  max_power_kw: { type: number }
+  /booking-rules:
+    get:
+      tags: [Bookings]
+      summary: Booking rules clients need (slot length, hold time, cancellation cutoff, strikes)
+      description: Durations are already rounded to whole slots. `max_active_bookings` counts upcoming bookings including holds.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PublicBookingRules' } } } }
+  /chargers/{id}/availability:
+    get:
+      tags: [Bookings]
+      summary: Start times on a day for a booking of a given length
+      description: |
+        Lists every slot start inside opening hours on `date` (Asia/Colombo). A start is available when the
+        whole booking fits before closing and keeps `buffer_minutes` clear of other bookings (confirmed,
+        checked in, or unexpired holds) and maintenance blocks. Unavailable slots carry a `reason`.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: date, in: query, description: 'YYYY-MM-DD, local; default today', schema: { type: string, format: date } }
+        - { name: duration_minutes, in: query, description: 'Multiple of slot_minutes; default the shortest allowed', schema: { type: integer } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Availability' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: charger_unavailable (maintenance or offline), content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+        '422': { $ref: '#/components/responses/Error' }
+  /me/reservations/quote:
+    post:
+      tags: [Bookings]
+      summary: Estimate a charge on a charger for one of my cars
+      description: Energy = usable battery × (target − start) / 100. Time uses min(charger, car) power, 90% AC / 92% DC efficiency, and half-speed DC above 80%. `suggested_minutes` is rounded up to whole slots within the allowed range.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/QuoteRequest' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Quote' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { description: validation_error or incompatible_vehicle, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+  /me/reservations:
+    get:
+      tags: [Bookings]
+      summary: My bookings
+      description: '`upcoming`: confirmed or checked-in and not yet ended, soonest first. `past`: completed, cancelled, missed or ended, newest first. Unconfirmed holds are never listed.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [upcoming, past], default: upcoming } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ReservationList' } } } }
+    post:
+      tags: [Bookings]
+      summary: Hold a slot (step 1 of 2)
+      description: |
+        Creates a `pending` booking that blocks the slot for `hold_minutes`; confirm it to keep it.
+        Bookings on one charger are serialized with a row lock, and the database's exclusion constraint
+        refuses overlaps as a backstop, so two people can never get the same time.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/HoldRequest' } } }
+      responses:
+        '201': { description: Held, content: { application/json: { schema: { $ref: '#/components/schemas/Reservation' } } } }
+        '403': { description: 'booking_blocked (details.until) or account blocked', content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: 'slot_taken, charger_maintenance, overlapping_booking or charger_unavailable', content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+        '422': { description: 'validation_error, incompatible_vehicle or booking_limit', content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+  /me/reservations/{id}:
+    get:
+      tags: [Bookings]
+      summary: One of my bookings
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Reservation' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Bookings]
+      summary: Release my unconfirmed hold
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Released }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: not_pending, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+  /me/reservations/{id}/confirm:
+    post:
+      tags: [Bookings]
+      summary: Confirm my hold (step 2 of 2)
+      description: Idempotent. Sends a `booking_confirmed` notification. The PIN is included from now on.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Confirmed, content: { application/json: { schema: { $ref: '#/components/schemas/Reservation' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: not_pending, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+        '410': { description: hold_expired, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+  /me/reservations/{id}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel my confirmed booking
+      description: Free until `cancel_cutoff_minutes` before the start. Later (until the booking ends) it counts as a no-show strike; reaching `max_strikes` pauses booking for `block_days` and resets the count.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 500 } } } } }
+      responses:
+        '200': { description: Cancelled, content: { application/json: { schema: { $ref: '#/components/schemas/CancelResult' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: not_cancellable, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+  /me/notifications:
+    get:
+      tags: [Notifications]
+      summary: My in-app notifications, newest first
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: unread, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationList' } } } }
+  /me/notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Number of unread notifications
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { unread: { type: integer } } } } } }
+  /me/notifications/{id}/read:
+    post:
+      tags: [Notifications]
+      summary: Mark one notification as read
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Marked }
+        '404': { $ref: '#/components/responses/Error' }
+  /me/notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark all my notifications as read
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Marked }
+  /me/reservations/{id}/check-in:
+    post:
+      tags: [Charging]
+      summary: Check in and start charging
+      description: Allowed from 10 minutes before the start until `grace_minutes` after it (never past the end). Starts a simulated charging session.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Charging, content: { application/json: { schema: { $ref: '#/components/schemas/Reservation' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: 'not_confirmed, already_checked_in, too_early, checkin_closed or charger_busy', content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+  /me/reservations/{id}/stop:
+    post:
+      tags: [Charging]
+      summary: Stop my charging session
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Stopped; the booking is completed, content: { application/json: { schema: { $ref: '#/components/schemas/Reservation' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: not_charging, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+  /kiosk/chargers/{id}/check-in:
+    post:
+      tags: [Charging]
+      summary: Check in at the charger screen with the booking PIN
+      description: No sign-in; rate-limited per IP (10 per minute).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [pin], properties: { pin: { type: string, pattern: '^[0-9]{6}$' } } } } }
+      responses:
+        '200': { description: Charging, content: { application/json: { schema: { $ref: '#/components/schemas/CheckInResult' } } } }
+        '404': { description: checkin_not_found, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+        '409': { description: 'too_early, checkin_closed, already_checked_in or charger_busy', content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /kiosk/check-in:
+    post:
+      tags: [Charging]
+      summary: Check in with the booking QR token
+      description: No sign-in; rate-limited per IP. When `charger_id` is given it must be the booked charger.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string }, charger_id: { type: string, format: uuid } } } } }
+      responses:
+        '200': { description: Charging, content: { application/json: { schema: { $ref: '#/components/schemas/CheckInResult' } } } }
+        '404': { description: checkin_not_found, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+        '409': { description: 'wrong_charger, too_early, checkin_closed, already_checked_in or charger_busy', content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /me/reports:
+    get:
+      tags: [Reports]
+      summary: Problems I reported
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/IssueReport' } } } } } } }
+    post:
+      tags: [Reports]
+      summary: Report a problem at a station
+      description: At most 10 per day. `charger_id` must belong to the station; `reservation_id` must be mine at that station.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [station_id, type, description]
+              properties:
+                station_id: { type: string, format: uuid }
+                charger_id: { type: string, format: uuid }
+                reservation_id: { type: string, format: uuid }
+                type: { type: string, enum: [charger_fault, connector_damaged, bay_blocked, safety, wrong_info, other] }
+                description: { type: string, minLength: 10, maxLength: 2000 }
+      responses:
+        '201': { description: Reported, content: { application/json: { schema: { $ref: '#/components/schemas/IssueReport' } } } }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /ws:
+    get:
+      tags: [Live]
+      summary: WebSocket for live updates
+      description: |
+        Served at the server root (`ws://localhost:4000/ws`), not under `/api/v1`. After connecting, send
+        `{"type":"auth","token":"<access token>"}` to receive personal and admin events; without it only
+        public events arrive. Server messages are `{"type": "...", "data": {...}}`:
+        `charger.status` (everyone), `reservation.updated` and `session.progress` (the driver and admins),
+        `notification.new` (the driver), `admin.activity` (admins).
+      responses:
+        '101': { description: Switching protocols }
+  /admin/me:
+    get: { tags: [Admin], summary: The signed-in admin, security: [{ bearerAuth: [] }], responses: { '200': { $ref: '#/components/responses/AdminObject' }, '403': { $ref: '#/components/responses/Error' } } }
+  /admin/dashboard:
+    get: { tags: [Admin], summary: Counts, charts and top stations, security: [{ bearerAuth: [] }], responses: { '200': { $ref: '#/components/responses/AdminObject' } } }
+  /admin/stations:
+    get:
+      tags: [Admin · Stations]
+      summary: List stations with charger counts
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: city, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [active, disabled] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+    post:
+      tags: [Admin · Stations]
+      summary: Create a station (audited)
+      description: Position must be inside Sri Lanka. Opening hours are per weekday ranges in Sri Lanka time.
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/AdminJson' }
+      responses: { '201': { $ref: '#/components/responses/AdminObject' }, '422': { $ref: '#/components/responses/Error' } }
+  /admin/stations/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Admin · Stations], summary: Station with chargers and live status, security: [{ bearerAuth: [] }], responses: { '200': { $ref: '#/components/responses/AdminObject' }, '404': { $ref: '#/components/responses/Error' } } }
+    put: { tags: [Admin · Stations], summary: Update a station (audited), security: [{ bearerAuth: [] }], requestBody: { $ref: '#/components/requestBodies/AdminJson' }, responses: { '200': { $ref: '#/components/responses/AdminObject' }, '422': { $ref: '#/components/responses/Error' } } }
+    delete: { tags: [Admin · Stations], summary: Delete a station with no bookings (otherwise disable it), security: [{ bearerAuth: [] }], responses: { '204': { description: Deleted }, '409': { description: has_reservations, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } } } }
+  /admin/stations/{id}/chargers:
+    post:
+      tags: [Admin · Stations]
+      summary: Add a charger (plugs must match its AC/DC type)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { $ref: '#/components/requestBodies/AdminJson' }
+      responses: { '201': { $ref: '#/components/responses/AdminObject' }, '422': { $ref: '#/components/responses/Error' } }
+  /admin/chargers/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put: { tags: [Admin · Stations], summary: Update a charger, security: [{ bearerAuth: [] }], requestBody: { $ref: '#/components/requestBodies/AdminJson' }, responses: { '200': { $ref: '#/components/responses/AdminObject' }, '422': { $ref: '#/components/responses/Error' } } }
+    delete: { tags: [Admin · Stations], summary: Delete a charger with no bookings, security: [{ bearerAuth: [] }], responses: { '204': { description: Deleted }, '409': { $ref: '#/components/responses/Error' } } }
+  /admin/chargers/{id}/maintenance:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Admin · Stations], summary: Current and future maintenance blocks, security: [{ bearerAuth: [] }], responses: { '200': { $ref: '#/components/responses/AdminObject' } } }
+    post:
+      tags: [Admin · Stations]
+      summary: Block a charger for maintenance
+      description: 'Returns 409 `maintenance_conflicts` (details.reservations) when bookings overlap, unless `cancel_conflicting: true` is sent; those bookings are then cancelled without a strike and the drivers notified. Always 409 while a car is charging in the window.'
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start_time, end_time, reason]
+              properties:
+                start_time: { type: string, format: date-time }
+                end_time: { type: string, format: date-time }
+                reason: { type: string, minLength: 3, maxLength: 300 }
+                cancel_conflicting: { type: boolean }
+      responses: { '201': { $ref: '#/components/responses/AdminObject' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+  /admin/maintenance/{id}:
+    delete: { tags: [Admin · Stations], summary: Remove a maintenance block, security: [{ bearerAuth: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '204': { description: Removed } } }
+  /admin/reservations:
+    get:
+      tags: [Admin · Bookings]
+      summary: All bookings
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, confirmed, checked_in, completed, cancelled, no_show] } }
+        - { name: station_id, in: query, schema: { type: string, format: uuid } }
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date }, description: Sri Lanka date }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: q, in: query, schema: { type: string }, description: Code, driver name or email }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+  /admin/reservations/export.csv:
+    get:
+      tags: [Admin · Bookings]
+      summary: Export filtered bookings as CSV (same filters, up to 10,000 rows)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: CSV, content: { text/csv: { schema: { type: string } } } } }
+  /admin/reservations/{id}:
+    get: { tags: [Admin · Bookings], summary: Booking with driver, car and session, security: [{ bearerAuth: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { $ref: '#/components/responses/AdminObject' }, '404': { $ref: '#/components/responses/Error' } } }
+  /admin/reservations/{id}/cancel:
+    post:
+      tags: [Admin · Bookings]
+      summary: Cancel a booking (no strike; driver notified)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 300 } } } } }
+      responses: { '200': { $ref: '#/components/responses/AdminObject' }, '409': { $ref: '#/components/responses/Error' } }
+  /admin/reservations/{id}/check-in:
+    post: { tags: [Admin · Bookings], summary: Check a driver in (same window rules), security: [{ bearerAuth: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { $ref: '#/components/responses/AdminObject' }, '409': { $ref: '#/components/responses/Error' } } }
+  /admin/reservations/{id}/stop:
+    post: { tags: [Admin · Bookings], summary: Stop a charging session, security: [{ bearerAuth: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { $ref: '#/components/responses/AdminObject' }, '409': { $ref: '#/components/responses/Error' } } }
+  /admin/sessions/active:
+    get: { tags: [Admin · Bookings], summary: Charging sessions in progress, security: [{ bearerAuth: [] }], responses: { '200': { $ref: '#/components/responses/AdminObject' } } }
+  /admin/users:
+    get:
+      tags: [Admin · Users]
+      summary: List users
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: role, in: query, schema: { type: string, enum: [client, admin] } }
+        - { name: status, in: query, schema: { type: string, enum: [active, blocked] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+  /admin/users/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Admin · Users], summary: User with stats and cars, security: [{ bearerAuth: [] }], responses: { '200': { $ref: '#/components/responses/AdminObject' }, '404': { $ref: '#/components/responses/Error' } } }
+    patch:
+      tags: [Admin · Users]
+      summary: Block, unblock or clear strikes (audited; user notified)
+      description: Blocking signs the user out everywhere and cancels their upcoming bookings. You can't block yourself.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [active, blocked] }
+                clear_strikes: { type: boolean }
+                reason: { type: string, maxLength: 300 }
+      responses: { '200': { $ref: '#/components/responses/AdminObject' }, '422': { $ref: '#/components/responses/Error' } }
+  /admin/catalog/variants:
+    get:
+      tags: [Admin · Catalog]
+      summary: List vehicle variants
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+    post: { tags: [Admin · Catalog], summary: Add a variant (brand and model are created by name if new), security: [{ bearerAuth: [] }], requestBody: { $ref: '#/components/requestBodies/AdminJson' }, responses: { '201': { $ref: '#/components/responses/AdminObject' }, '422': { $ref: '#/components/responses/Error' } } }
+  /admin/catalog/variants/{id}:
+    put: { tags: [Admin · Catalog], summary: Update a variant, security: [{ bearerAuth: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], requestBody: { $ref: '#/components/requestBodies/AdminJson' }, responses: { '200': { $ref: '#/components/responses/AdminObject' }, '422': { $ref: '#/components/responses/Error' } } }
+  /admin/vehicle-requests:
+    get:
+      tags: [Admin · Catalog]
+      summary: “Can't find my car?” requests
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+  /admin/vehicle-requests/{id}/resolve:
+    post:
+      tags: [Admin · Catalog]
+      summary: Approve (with a variant) or reject; the driver is notified
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [approved, rejected] }
+                variant_id: { type: string, format: uuid, description: Required when approving }
+                admin_note: { type: string, maxLength: 500 }
+      responses: { '200': { $ref: '#/components/responses/AdminObject' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+  /admin/reviews:
+    get:
+      tags: [Admin · Moderation]
+      summary: List reviews
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [published, hidden] } }
+        - { name: max_rating, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: q, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+  /admin/reviews/{id}:
+    patch: { tags: [Admin · Moderation], summary: 'Hide or publish a review ({status}); station rating is recalculated', security: [{ bearerAuth: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], requestBody: { $ref: '#/components/requestBodies/AdminJson' }, responses: { '200': { $ref: '#/components/responses/AdminObject' } } }
+  /admin/reports:
+    get:
+      tags: [Admin · Moderation]
+      summary: Problem reports
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, in_progress, resolved, closed] } }
+        - { name: station_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+  /admin/reports/{id}:
+    patch:
+      tags: [Admin · Moderation]
+      summary: Update a report's status and note; optionally notify the reporter
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [open, in_progress, resolved, closed] }
+                admin_note: { type: string, maxLength: 1000, nullable: true }
+                notify: { type: boolean }
+      responses: { '200': { $ref: '#/components/responses/AdminObject' } }
+  /admin/messages:
+    get:
+      tags: [Admin · Moderation]
+      summary: Contact-form messages
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [new, read, archived] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+  /admin/messages/{id}:
+    patch: { tags: [Admin · Moderation], summary: 'Set a message status ({status}: new, read or archived)', security: [{ bearerAuth: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], requestBody: { $ref: '#/components/requestBodies/AdminJson' }, responses: { '200': { $ref: '#/components/responses/AdminObject' } } }
+  /admin/audit:
+    get:
+      tags: [Admin · Audit]
+      summary: Audit log, newest first (includes the list of known actions)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: entity, in: query, schema: { type: string } }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: actor_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses: { '200': { $ref: '#/components/responses/AdminList' } }
+components:
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PageSize: { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  requestBodies:
+    AdminJson:
+      required: true
+      content: { application/json: { schema: { type: object, additionalProperties: true } } }
+  responses:
+    AdminObject:
+      description: OK (see the admin app's types in admin/src/lib/types.ts)
+      content: { application/json: { schema: { type: object, additionalProperties: true } } }
+    AdminList:
+      description: A page of rows
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { type: array, items: { type: object, additionalProperties: true } }
+              page: { type: integer }
+              page_size: { type: integer }
+              total_items: { type: integer }
+              total_pages: { type: integer }
+    Session:
+      description: Session started. Sets the HttpOnly refresh cookie.
+      headers:
+        Set-Cookie: { schema: { type: string }, description: 'cs_rt / cs_admin_rt; HttpOnly; SameSite=Strict; Path=/api/v1/auth' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/SessionResponse' }
+    Message:
+      description: OK
+      content:
+        application/json:
+          schema: { type: object, properties: { message: { type: string } } }
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+  schemas:
+    ChargingSession:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [active, completed, stopped] }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time, nullable: true }
+        end_reason: { type: string, enum: [target_reached, time_up, user_stopped, admin_stopped], nullable: true }
+        power_kw: { type: number }
+        charging_kw: { type: number, description: Current simulated rate (slower above 80% on DC) }
+        kwh_delivered: { type: number }
+        start_soc: { type: integer }
+        current_soc: { type: number }
+        target_soc: { type: integer }
+        estimated_finish_at: { type: string, format: date-time, nullable: true }
+        ends_by: { type: string, format: date-time, description: The booking end; charging stops there at the latest }
+        sim_speed: { type: number }
+    CheckInResult:
+      type: object
+      properties:
+        code: { type: string }
+        station_name: { type: string }
+        charger_label: { type: string }
+        first_name: { type: string }
+        target_soc: { type: integer }
+        ends_by: { type: string, format: date-time }
+    IssueReport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        station_id: { type: string, format: uuid }
+        station_name: { type: string }
+        charger_id: { type: string, format: uuid, nullable: true }
+        reservation_id: { type: string, format: uuid, nullable: true }
+        type: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [open, in_progress, resolved, closed] }
+        admin_note: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: validation_error
+              description: |
+                e.g. validation_error, bad_request, unauthorized, invalid_token, forbidden, not_found,
+                invalid_credentials, account_blocked, email_taken, phone_taken, invalid_refresh_token,
+                refresh_token_reused, invalid_reset_token, rate_limited, internal_error
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+    Password:
+      type: string
+      minLength: 8
+      maxLength: 72
+      description: At least one letter and one number.
+    RegisterRequest:
+      type: object
+      required: [full_name, email, password]
+      properties:
+        full_name: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email }
+        phone: { type: string, description: 'Optional. Local (077…) or E.164 (+94…); stored as E.164.' }
+        password: { $ref: '#/components/schemas/Password' }
+        refresh_in_body: { type: boolean, default: false }
+    LoginRequest:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier: { type: string, description: Email or phone number }
+        password: { type: string }
+        scope: { type: string, enum: [web, admin], default: web }
+        refresh_in_body: { type: boolean, default: false }
+    RefreshRequest:
+      type: object
+      properties:
+        scope: { type: string, enum: [web, admin], default: web }
+        refresh_token: { type: string }
+        refresh_in_body: { type: boolean }
+    SessionResponse:
+      type: object
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, example: Bearer }
+        expires_in: { type: integer, description: Seconds }
+        expires_at: { type: string, format: date-time }
+        refresh_token: { type: string, description: Only when refresh_in_body was requested }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true }
+        role: { type: string, enum: [client, admin] }
+        status: { type: string, enum: [active, blocked] }
+        no_show_strikes: { type: integer }
+        booking_blocked_until: { type: string, format: date-time, nullable: true }
+        notify_email: { type: boolean }
+        notify_in_app: { type: boolean }
+        last_login_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    BookingRulesInput:
+      type: object
+      required: [slot_minutes, max_advance_days, max_strikes, hold_minutes, block_days, min_booking_minutes, max_booking_minutes]
+      properties:
+        slot_minutes: { type: integer, enum: [5, 10, 15, 20, 30, 60] }
+        buffer_minutes: { type: integer, minimum: 0, maximum: 60 }
+        grace_minutes: { type: integer, minimum: 0, maximum: 60 }
+        max_advance_days: { type: integer, minimum: 1, maximum: 90 }
+        cancel_cutoff_minutes: { type: integer, minimum: 0, maximum: 1440 }
+        max_strikes: { type: integer, minimum: 1, maximum: 10 }
+        hold_minutes: { type: integer, minimum: 1, maximum: 30 }
+        block_days: { type: integer, minimum: 1, maximum: 90 }
+        min_booking_minutes: { type: integer, minimum: 5 }
+        max_booking_minutes: { type: integer, maximum: 720 }
+    BookingRules:
+      allOf:
+        - $ref: '#/components/schemas/BookingRulesInput'
+        - type: object
+          properties:
+            id: { type: integer, example: 1 }
+            updated_by: { type: string, format: uuid, nullable: true }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+    Brand:
+      type: object
+      properties: { id: { type: string, format: uuid }, name: { type: string }, logo_url: { type: string, nullable: true }, model_count: { type: integer } }
+    Model:
+      type: object
+      properties: { id: { type: string, format: uuid }, brand_id: { type: string, format: uuid }, name: { type: string }, body_type: { type: string }, image_url: { type: string, nullable: true }, variant_count: { type: integer } }
+    Variant:
+      type: object
+      description: SAMPLE DATA specs; verify before production use.
+      properties:
+        id: { type: string, format: uuid }
+        model_id: { type: string, format: uuid }
+        variant_name: { type: string }
+        year_from: { type: integer }
+        year_to: { type: integer, nullable: true }
+        battery_capacity_kwh: { type: number }
+        usable_battery_kwh: { type: number }
+        max_ac_power_kw: { type: number }
+        max_dc_power_kw: { type: number, nullable: true, description: null means no DC fast charging }
+        range_km: { type: integer }
+        connectors: { type: array, items: { type: string }, example: [CCS2, TYPE2] }
+        brand_id: { type: string, format: uuid }
+        brand_name: { type: string }
+        model_name: { type: string }
+        body_type: { type: string }
+    UserVehicle:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        nickname: { type: string, nullable: true }
+        plate_no: { type: string, nullable: true }
+        is_default: { type: boolean }
+        created_at: { type: string, format: date-time }
+        variant: { $ref: '#/components/schemas/Variant' }
+    ConnectorType:
+      type: object
+      properties: { id: { type: string, format: uuid }, code: { type: string }, name: { type: string }, current_type: { type: string, enum: [AC, DC] } }
+    Compatibility:
+      type: object
+      properties:
+        compatible: { type: boolean }
+        matching_connectors: { type: array, items: { type: string } }
+        effective_power_kw: { type: number, description: 'min(charger kW, vehicle max AC/DC kW)' }
+        reason: { type: string }
+    Charger:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        station_id: { type: string, format: uuid }
+        station_name: { type: string }
+        label: { type: string }
+        power_kw: { type: number }
+        current_type: { type: string, enum: [AC, DC] }
+        status: { type: string, enum: [available, maintenance, offline], description: Admin-set state }
+        live_status: { type: string, enum: [available, reserved, charging, maintenance, offline] }
+        connectors: { type: array, items: { type: string } }
+        next_reservation_at: { type: string, format: date-time, nullable: true }
+        compatibility: { $ref: '#/components/schemas/Compatibility' }
+    StationSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        address: { type: string }
+        city: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        opening_hours: { type: object, description: 'e.g. {"mon":[{"open":"06:00","close":"22:00"}]} in Asia/Colombo' }
+        is_open_now: { type: boolean }
+        amenities: { type: array, items: { type: string } }
+        images: { type: array, items: { type: string } }
+        phone: { type: string, nullable: true }
+        avg_rating: { type: number }
+        review_count: { type: integer }
+        distance_m: { type: number, nullable: true }
+        connectors: { type: array, items: { type: string } }
+        max_power_kw: { type: number }
+        has_ac: { type: boolean }
+        has_dc: { type: boolean }
+        chargers_total: { type: integer }
+        chargers_available: { type: integer }
+        chargers_compatible: { type: integer, nullable: true }
+        is_favorite: { type: boolean }
+    StationDetail:
+      allOf:
+        - $ref: '#/components/schemas/StationSummary'
+        - type: object
+          properties: { chargers: { type: array, items: { $ref: '#/components/schemas/Charger' } } }
+    Review:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
+        author: { type: string, example: Nimal P. }
+        is_mine: { type: boolean }
+        created_at: { type: string, format: date-time }
+        edited: { type: boolean }
+    StationReviews:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Review' } }
+        page: { type: integer }
+        page_size: { type: integer }
+        total_items: { type: integer }
+        total_pages: { type: integer }
+        breakdown:
+          type: object
+          description: Count of published reviews per star rating
+          properties: { '1': { type: integer }, '2': { type: integer }, '3': { type: integer }, '4': { type: integer }, '5': { type: integer } }
+    MyReview:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        station_id: { type: string, format: uuid }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
+        status: { type: string, enum: [published, hidden] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    StationList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/StationSummary' } }
+        page: { type: integer }
+        page_size: { type: integer }
+        total_items: { type: integer }
+        total_pages: { type: integer }
+    PublicBookingRules:
+      type: object
+      properties:
+        slot_minutes: { type: integer }
+        buffer_minutes: { type: integer }
+        grace_minutes: { type: integer }
+        max_advance_days: { type: integer }
+        cancel_cutoff_minutes: { type: integer }
+        max_strikes: { type: integer }
+        hold_minutes: { type: integer }
+        block_days: { type: integer }
+        min_booking_minutes: { type: integer }
+        max_booking_minutes: { type: integer }
+        max_active_bookings: { type: integer }
+        timezone: { type: string, example: Asia/Colombo }
+    Availability:
+      type: object
+      properties:
+        charger_id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        timezone: { type: string }
+        duration_minutes: { type: integer }
+        slot_minutes: { type: integer }
+        buffer_minutes: { type: integer }
+        bookable_from: { type: string, format: date-time }
+        bookable_until: { type: string, format: date-time }
+        slots:
+          type: array
+          items:
+            type: object
+            properties:
+              start: { type: string, format: date-time }
+              end: { type: string, format: date-time }
+              available: { type: boolean }
+              reason: { type: string, enum: [past, too_far, closes, booked, maintenance] }
+    QuoteRequest:
+      type: object
+      required: [charger_id, user_vehicle_id, start_soc, target_soc]
+      properties:
+        charger_id: { type: string, format: uuid }
+        user_vehicle_id: { type: string, format: uuid }
+        start_soc: { type: integer, minimum: 0, maximum: 99 }
+        target_soc: { type: integer, minimum: 1, maximum: 100, description: Must exceed start_soc }
+        connector: { type: string, description: 'Optional connector code; default the first plug both sides share', example: CCS2 }
+    HoldRequest:
+      allOf:
+        - { $ref: '#/components/schemas/QuoteRequest' }
+        - type: object
+          required: [start_time, duration_minutes]
+          properties:
+            start_time: { type: string, format: date-time, description: On a slot boundary in Asia/Colombo }
+            duration_minutes: { type: integer, description: Multiple of slot_minutes within the allowed range }
+    Quote:
+      type: object
+      properties:
+        charger_id: { type: string, format: uuid }
+        user_vehicle_id: { type: string, format: uuid }
+        connectors: { type: array, items: { type: string } }
+        connector: { type: string }
+        effective_power_kw: { type: number }
+        estimated_kwh: { type: number }
+        estimated_minutes: { type: integer }
+        suggested_minutes: { type: integer }
+        reaches_target: { type: boolean }
+        min_minutes: { type: integer }
+        max_minutes: { type: integer }
+        slot_minutes: { type: integer }
+    Reservation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, example: CS-7K2P9Q }
+        status: { type: string, enum: [pending, confirmed, checked_in, completed, cancelled, no_show] }
+        start_time: { type: string, format: date-time }
+        end_time: { type: string, format: date-time }
+        duration_minutes: { type: integer }
+        start_soc: { type: integer }
+        target_soc: { type: integer }
+        estimated_kwh: { type: number }
+        effective_power_kw: { type: number }
+        hold_expires_at: { type: string, format: date-time, nullable: true }
+        pin: { type: string, nullable: true, description: 6-digit check-in PIN; only once confirmed }
+        confirmed_at: { type: string, format: date-time, nullable: true }
+        checked_in_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+        cancelled_at: { type: string, format: date-time, nullable: true }
+        cancel_reason: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        station:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            address: { type: string }
+            city: { type: string }
+            lat: { type: number }
+            lng: { type: number }
+            phone: { type: string, nullable: true }
+        charger:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            label: { type: string }
+            power_kw: { type: number }
+            current_type: { type: string, enum: [AC, DC] }
+        connector: { type: object, properties: { code: { type: string }, name: { type: string } } }
+        vehicle:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            model: { type: string }
+            variant_name: { type: string }
+            plate_no: { type: string, nullable: true }
+        can_cancel: { type: boolean }
+        free_cancel_until: { type: string, format: date-time, nullable: true }
+    ReservationList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Reservation' } }
+        page: { type: integer }
+        page_size: { type: integer }
+        total_items: { type: integer }
+        total_pages: { type: integer }
+    CancelResult:
+      type: object
+      properties:
+        booking: { $ref: '#/components/schemas/Reservation' }
+        late: { type: boolean, description: After the free-cancellation cutoff; counted as a strike }
+        strikes: { type: integer }
+        blocked_until: { type: string, format: date-time, nullable: true }
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, example: booking_confirmed }
+        title: { type: string }
+        body: { type: string }
+        data: { type: object, additionalProperties: true }
+        read_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    NotificationList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+        page: { type: integer }
+        page_size: { type: integer }
+        total_items: { type: integer }
+        total_pages: { type: integer }
+        unread: { type: integer }

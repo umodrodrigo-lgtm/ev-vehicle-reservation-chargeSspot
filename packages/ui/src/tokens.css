@@ -1,0 +1,164 @@
+/*
+ * ChargeSpot design tokens — generated with ui-ux-pro-max, verified for WCAG AA.
+ * Source of truth: design-system/chargespot/MASTER.md ("ChargeSpot Adjustments").
+ * Values are HSL channels so Tailwind can apply alpha: hsl(var(--primary) / 0.5).
+ */
+@layer base {
+  :root {
+    --background: 210 40% 98%;            /* #F8FAFC */
+    --foreground: 222 47.4% 11.2%;        /* #0F172A */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47.4% 11.2%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47.4% 11.2%;
+    --primary: 193 82.3% 31%;             /* #0E7490 electric teal */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 183 100% 96.3%;          /* #ECFEFF */
+    --secondary-foreground: 196 63.6% 23.7%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215 19.3% 34.5%;  /* #475569 */
+    --accent: 204 93.8% 93.7%;            /* subtle hover surface (shadcn "accent") */
+    --accent-foreground: 222 47.4% 11.2%;
+    --cta: 142 71.8% 29.2%;               /* #15803D eco green — one primary CTA per screen */
+    --cta-foreground: 0 0% 100%;
+    --destructive: 0 73.7% 41.8%;         /* #B91C1C */
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 31.8% 91.4%;            /* #E2E8F0 */
+    --input: 215 16.3% 46.9%;             /* #64748B — form control outline ≥3:1 */
+    --ring: 192 91.4% 36.5%;              /* #0891B2 */
+
+    --status-available: 142 71.8% 29.2%;
+    --status-available-bg: 141 84.2% 92.5%;
+    --status-reserved: 26 90.5% 37.1%;
+    --status-reserved-bg: 48 96.5% 88.8%;
+    --status-charging: 224 76.3% 48%;
+    --status-charging-bg: 214 94.6% 92.7%;
+    --status-maintenance: 215 19.3% 34.5%;
+    --status-maintenance-bg: 214 31.8% 91.4%;
+    --status-offline: 0 73.7% 41.8%;
+    --status-offline-bg: 0 93.3% 94.1%;
+
+    /* Chart series (admin) — distinguishable hues; always paired with legend/labels */
+    --chart-1: 193 82.3% 31%;
+    --chart-2: 142 71.8% 29.2%;
+    --chart-3: 26 90.5% 37.1%;
+    --chart-4: 262 52% 47%;
+    --chart-5: 336 70% 42%;
+
+    --radius: 0.75rem;
+
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: 2rem;
+    --space-2xl: 3rem;
+    --space-3xl: 4rem;
+
+    --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.06);
+    --shadow-lg: 0 10px 15px -3px rgb(15 23 42 / 0.1), 0 4px 6px -4px rgb(15 23 42 / 0.08);
+    --shadow-xl: 0 20px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.1);
+
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-slow: 300ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+    color-scheme: light;
+  }
+
+  .dark {
+    --background: 220 48.8% 8.4%;         /* #0B1220 */
+    --foreground: 214 31.8% 91.4%;
+    --card: 219 43.3% 11.8%;              /* #111A2B */
+    --card-foreground: 214 31.8% 91.4%;
+    --popover: 219 43.3% 11.8%;
+    --popover-foreground: 214 31.8% 91.4%;
+    --primary: 188 85.7% 53.3%;           /* #22D3EE */
+    --primary-foreground: 192 87.1% 12.2%;
+    --secondary: 201 56.1% 16.1%;
+    --secondary-foreground: 185 95.9% 90.4%;
+    --muted: 217 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;  /* #94A3B8 */
+    --accent: 214 43.5% 18%;
+    --accent-foreground: 214 31.8% 91.4%;
+    --cta: 142 69.2% 58%;                 /* #4ADE80 */
+    --cta-foreground: 145 80.4% 10%;
+    --destructive: 0 90.6% 70.8%;
+    --destructive-foreground: 0 72.2% 7.1%;
+    --border: 218 32.6% 18%;
+    --input: 215 16.3% 46.9%;
+    --ring: 188 85.7% 53.3%;
+
+    --status-available: 142 69.2% 58%;
+    --status-available-bg: 149 47.4% 11.2%;
+    --status-reserved: 43 96.4% 56.3%;
+    --status-reserved-bg: 41 73.1% 10.2%;
+    --status-charging: 213 93.9% 67.8%;
+    --status-charging-bg: 219 60.5% 14.9%;
+    --status-maintenance: 213 26.8% 83.9%;
+    --status-maintenance-bg: 217 32.6% 17.5%;
+    --status-offline: 0 90.6% 70.8%;
+    --status-offline-bg: 354 50% 11.8%;
+
+    --chart-1: 188 85.7% 53.3%;
+    --chart-2: 142 69.2% 58%;
+    --chart-3: 43 96.4% 56.3%;
+    --chart-4: 262 83% 76%;
+    --chart-5: 330 81% 70%;
+
+    /* Dark mode separates surfaces with borders + tone, not heavy shadows */
+    --shadow-sm: 0 0 0 1px hsl(var(--border));
+    --shadow-md: 0 0 0 1px hsl(var(--border));
+    --shadow-lg: 0 8px 24px rgb(0 0 0 / 0.45);
+    --shadow-xl: 0 16px 40px rgb(0 0 0 / 0.55);
+
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-semibold tracking-tight;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  a, button, [role='button'], summary, label[for], select {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-toast focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground;
+  }
+}

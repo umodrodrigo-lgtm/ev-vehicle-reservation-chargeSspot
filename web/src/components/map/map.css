@@ -1,0 +1,118 @@
+/* Leaflet integration with the ChargeSpot tokens. */
+.leaflet-container {
+  font: inherit;
+  background: hsl(var(--muted));
+  z-index: 0; /* keep panes below the sticky header (z-header) */
+}
+
+/* Dark mode: invert the OSM raster tiles only (markers/popups keep true colors). */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88);
+}
+
+/* ≥44px zoom controls (touch target guideline). */
+.leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 20px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+.leaflet-bar a:hover {
+  background: hsl(var(--accent));
+}
+.leaflet-bar {
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+.leaflet-control-attribution {
+  background: hsl(var(--card) / 0.85) !important;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.leaflet-control-attribution a {
+  color: hsl(var(--primary));
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  box-shadow: var(--shadow-lg);
+}
+.leaflet-popup-content-wrapper {
+  border-radius: var(--radius);
+  border: 1px solid hsl(var(--border));
+}
+.leaflet-popup-content {
+  margin: 14px 16px;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  color: hsl(var(--muted-foreground));
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: none;
+}
+.leaflet-marker-icon:focus-visible .cs-pin {
+  box-shadow: 0 0 0 3px hsl(var(--background)), 0 0 0 6px hsl(var(--ring));
+}
+
+/* Station pin: teardrop in the status hue with a white outline and a count glyph.
+   Pins deliberately keep the light-theme solid hues (same values as the status tokens in
+   tokens.css) in both themes: white glyphs need these darker fills for >=4.5:1. */
+.cs-pin {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.cs-pin > span {
+  transform: rotate(45deg);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.cs-pin--available { background: #15803d; }
+.cs-pin--reserved { background: #b45309; }
+.cs-pin--charging { background: #1d4ed8; }
+.cs-pin--maintenance { background: #475569; }
+.cs-pin--offline { background: #b91c1c; }
+.cs-pin--selected {
+  box-shadow: 0 0 0 3px hsl(var(--background)), 0 0 0 6px hsl(var(--ring));
+}
+
+.cs-cluster {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: #0e7490;
+  color: #fff;
+  font-weight: 700;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.cs-me {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #1d4ed8;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 6px rgb(29 78 216 / 0.25);
+}

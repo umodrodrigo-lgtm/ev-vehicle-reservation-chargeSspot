@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.local
+.env
+!.env.example
+coverage/
+*.log
+
+# Go
+backend/bin/
+backend/*.exe
+backend/tmp/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local tooling output
+.claude/
+tools/jmeter/results/
