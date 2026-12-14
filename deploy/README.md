@@ -124,19 +124,18 @@ When it finishes:
 
 ## 5. Add your stations and clients (JMeter)
 
-Point the import plan from `tools/jmeter` at the server:
+On your PC, run the import plan from `tools/jmeter` against the server. It asks for the server's admin email and password:
 
 ```
 cd tools\jmeter
-jmeter.bat -n -t import-data.jmx -l results.jtl -Jprotocol=https -Jhost=ev.example.com -Jport=443 ^
-  -Jadmin_email=you@example.com -Jadmin_password=YOUR-ADMIN-PASSWORD
+run-import.bat ev.example.com
 ```
 
 The API allows 10 sign-ups per minute per computer, so the plan registers 9 clients a minute. For a faster
 one-off import:
 1. On the server, set `AUTH_RATE_PER_MINUTE=600` in `/etc/chargespot/api.env` and run
    `sudo systemctl restart chargespot-api`.
-2. Run the plan with `-Jregister_per_minute=500`.
+2. Run `run-import.bat ev.example.com fast`.
 3. Set the limit back to `10` and restart the API.
 
 ## Updating to a new version

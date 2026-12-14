@@ -26,6 +26,9 @@ The steps run one after another. You can run the plan again safely:
 (see below). It runs without the JMeter window and prints any failed rows. It also writes an HTML report to
 `results/<time>/report/index.html`. If JMeter isn't in `C:\apache-jmeter-5.6.3` or `C:\Program Files\apache-jmeter-5.6.3`, run `set JMETER_HOME=...` first.
 
+**Into a server:** `run-import.bat chargespot.limogo.xyz` (any host name) imports over HTTPS and asks for that
+server's admin email and password. The login is passed to JMeter in a temporary file that is deleted after the run.
+
 > **Java 22 or later:** the JMeter 5.6.3 window crashes with `NoClassDefFoundError: java/applet/Applet` (its dark
 > theme needs a Java class that was removed). Use `run-import.bat`, start the window with
 > `jmeter.bat -Jjmeter.laf=javax.swing.plaf.metal.MetalLookAndFeel`, or use Java 21.
