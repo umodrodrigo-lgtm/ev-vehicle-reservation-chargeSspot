@@ -45,6 +45,36 @@ If Windows says *UNPROTECTED PRIVATE KEY FILE*, run this once in PowerShell and 
 icacls C:\keys\chargespot.pem /inheritance:r /grant:r "$($env:USERNAME):(R)"
 ```
 
+## Install from GitHub (git clone): the easy way
+
+The server downloads the code and builds it itself, so steps 3 and 4 below are not needed.
+On the server:
+
+```
+sudo dnf -y install git
+git clone https://github.com/umodrodrigo-lgtm/ev-vehicle-reservation-chargeSspot.git chargespot-src
+cd chargespot-src
+sudo bash deploy/install-from-git.sh --domain ev.example.com --email you@example.com
+```
+
+- To install a particular branch, add `-b web-server-branch` to `git clone`, or run `git checkout web-server-branch`
+  before the install.
+- Without a domain, leave out `--domain` and `--email`. The site then runs on plain HTTP, for testing only.
+- The first run downloads Go and Node.js into `/opt/chargespot-tools` (used only for building) and takes
+  about 5–10 minutes. On a 2 GB server it also adds a 2 GB swap file so the build doesn't run out of memory.
+- If the repository is **private**, `git clone` asks for a user name and password. Use your GitHub user name,
+  and a [personal access token](https://github.com/settings/tokens) (read access to the repository) as the password.
+
+**Updating later:** push your changes to GitHub from your PC, then on the server:
+
+```
+cd ~/chargespot-src
+git pull
+sudo bash deploy/install-from-git.sh --domain ev.example.com --email you@example.com
+```
+
+Your data, settings and certificate are kept. Then continue with [step 5](#5-add-your-stations-and-clients-jmeter).
+
 ## 3. Build the release (on your PC)
 
 From the project folder:
