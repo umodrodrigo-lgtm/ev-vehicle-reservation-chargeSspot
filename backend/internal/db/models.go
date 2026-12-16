@@ -149,6 +149,24 @@ type PasswordResetToken struct {
 	UpdatedAt time.Time  `json:"updated_at"`
 }
 
+type PhoneVerification struct {
+	ID          uuid.UUID  `json:"id"`
+	UserID      uuid.UUID  `json:"user_id"`
+	Phone       string     `json:"phone"`
+	CodeHash    string     `json:"code_hash"`
+	Attempts    int32      `json:"attempts"`
+	MaxAttempts int32      `json:"max_attempts"`
+	ExpiresAt   time.Time  `json:"expires_at"`
+	CallStatus  string     `json:"call_status"`
+	CallID      *string    `json:"call_id"`
+	HangupCause *string    `json:"hangup_cause"`
+	VerifiedAt  *time.Time `json:"verified_at"`
+	CancelledAt *time.Time `json:"cancelled_at"`
+	Ip          *string    `json:"ip"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
 type RefreshToken struct {
 	ID         uuid.UUID  `json:"id"`
 	UserID     uuid.UUID  `json:"user_id"`
@@ -238,6 +256,7 @@ type User struct {
 	LastLoginAt         *time.Time `json:"last_login_at"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
+	PhoneVerifiedAt     *time.Time `json:"phone_verified_at"`
 }
 
 type UserVehicle struct {

@@ -81,7 +81,8 @@ api.interceptors.request.use((cfg) => {
 
 api.interceptors.response.use(undefined, async (err: AxiosError) => {
   const cfg = err.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined;
-  const isAuthCall = cfg?.url?.startsWith('/auth/');
+  // Session endpoints never retry; the phone-verification routes are ordinary signed-in calls.
+  const isAuthCall = cfg?.url?.startsWith('/auth/') && !cfg.url.startsWith('/auth/phone/');
   if (err.response?.status === 401 && cfg && !cfg._retried && !isAuthCall && accessToken) {
     cfg._retried = true;
     try {

@@ -16,6 +16,9 @@ SELECT * FROM users WHERE phone = @phone;
 UPDATE users SET
   full_name     = COALESCE(sqlc.narg(full_name), full_name),
   phone         = COALESCE(sqlc.narg(phone), phone),
+  -- A new number has to be verified again.
+  phone_verified_at = CASE WHEN sqlc.narg(phone)::text IS NOT NULL AND sqlc.narg(phone)::text IS DISTINCT FROM phone
+                           THEN NULL ELSE phone_verified_at END,
   notify_email  = COALESCE(sqlc.narg(notify_email), notify_email),
   notify_in_app = COALESCE(sqlc.narg(notify_in_app), notify_in_app)
 WHERE id = @id

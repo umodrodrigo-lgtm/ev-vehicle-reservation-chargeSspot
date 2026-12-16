@@ -5,6 +5,8 @@ export interface User {
   full_name: string;
   email: string;
   phone: string | null;
+  /** Null until the mobile number is verified by a voice call (client accounts are limited until then). */
+  phone_verified_at: string | null;
   role: Role;
   status: 'active' | 'blocked';
   no_show_strikes: number;
@@ -13,6 +15,26 @@ export interface User {
   notify_in_app: boolean;
   last_login_at: string | null;
   created_at: string;
+}
+
+export type CallStatus = 'queued' | 'ringing' | 'answered' | 'completed' | 'no_answer' | 'busy' | 'failed';
+
+export interface PhoneVerificationStatus {
+  phone: string | null;
+  verified: boolean;
+  resend_after_seconds: number;
+  code_length: number;
+  max_calls_per_hour: number;
+  verification: {
+    id: string;
+    phone: string;
+    call_status: CallStatus;
+    hangup_cause: string | null;
+    attempts_left: number;
+    expires_at: string;
+    expired: boolean;
+    created_at: string;
+  } | null;
 }
 
 export interface Session {

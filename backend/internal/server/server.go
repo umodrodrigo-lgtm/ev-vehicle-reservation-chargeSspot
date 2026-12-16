@@ -4,6 +4,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/chargespot/backend/internal/jobs"
 	"github.com/chargespot/backend/internal/middleware"
 	"github.com/chargespot/backend/internal/notification"
+	"github.com/chargespot/backend/internal/phoneverify"
 	"github.com/chargespot/backend/internal/report"
 	"github.com/chargespot/backend/internal/reservation"
 	"github.com/chargespot/backend/internal/review"
@@ -110,8 +112,11 @@ func New(d Deps) (*App, error) {
 	reviewH := review.NewHandler(review.NewService(d.Store), middleware.UserID)
 	reviewH.RegisterPublic(api.Group("", optionalAuth))
 
-	authed := api.Group("", middleware.RequireAuth(tokens))
-	user.NewHandler(userSvc, middleware.UserID).Register(authed)
+	// signedIn: any signed-in account (profile, phone verification).
+	// authed: client accounts must have a verified mobile number.
+	signedIn := api.Group("", middleware.RequireAuth(tokens))
+	user.NewHandler(userSvc, middleware.UserID).Register(signedIn)
+	authed := signedIn.Group("", middleware.RequirePhoneVerified(d.Store))
 	vehicleH.RegisterMe(authed)
 	stationH.RegisterMe(authed)
 	reviewH.RegisterMe(authed)
@@ -133,6 +138,16 @@ func New(d Deps) (*App, error) {
 		return who, nil
 	}, cfg.CORSOrigins)
 	r.GET("/ws", hub.Handle)
+
+	// Phone verification by voice call. Phase 1: a fake caller stands in for the voice service.
+	fakeCaller := &phoneverify.FakeCaller{Log: slog.Default(), ShowCode: cfg.Env == "development"}
+	phoneSvc := phoneverify.NewService(d.Store, fakeCaller, auditLog, hub, cfg.JWTRefreshSecret)
+	fakeCaller.Report = phoneSvc.HandleEvent
+	phoneH := phoneverify.NewHandler(phoneSvc, middleware.UserID)
+	phoneH.RegisterMe(signedIn, authLimit)
+	if cfg.VoiceEventsSecret != "" {
+		phoneH.RegisterEvents(r, cfg.VoiceEventsSecret)
+	}
 
 	notifier := notification.NewNotifier(d.Store.Queries, d.Mailer, cfg.WebBaseURL, hub)
 	notification.NewHandler(d.Store, middleware.UserID).Register(authed)

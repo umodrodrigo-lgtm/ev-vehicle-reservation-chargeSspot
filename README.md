@@ -128,6 +128,8 @@ via `presets: [preset]`. The page at `/design-system` in either app is a live st
 | `TRUSTED_PROXIES` | (none) | proxies whose `X-Forwarded-For` gives the client IP, e.g. `127.0.0.1,::1` behind nginx. Without it, rate limits see the proxy's IP |
 | `COOKIE_SECURE` | true outside `development` | HTTPS-only refresh cookie; `false` only for plain-HTTP testing |
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | (none) | SMTP login, e.g. Amazon SES on port 587 (STARTTLS) |
+| `VOICE_CALLER` | fake | who places phone-verification calls. `fake` makes no call: it logs it (with the code in development) and simulates ringing → answered → completed. The voice service + Asterisk caller comes in Phase 2 |
+| `VOICE_EVENTS_SECRET` | (none) | ≥32 chars. Shared secret the voice service sends in `X-Voice-Secret` to `POST /internal/voice/events`. Empty = endpoint off |
 | `CHARGING_SIM_SPEED` | 1 | 1–600. Speeds up simulated charging for demos (10 = ten times real time). Sessions still end by the booking end time |
 
 ## Demo accounts
@@ -140,7 +142,7 @@ Created by `make seed` — **local demo only**.
 | Client | nimal@example.com | 0770000002 | `Demo@12345` | default car: BYD Atto 3 Extended Range |
 | Client | ayesha@example.com | 0770000003 | `Demo@12345` | default car: Nissan Leaf 40 kWh |
 
-Users can sign in with email or phone (local `077…` or `+94…` formats).
+Users can sign in with email or phone (local `077…` or `+94…` formats). Demo accounts are already phone-verified.
 
 ## Auth model
 
@@ -151,6 +153,26 @@ Users can sign in with email or phone (local `077…` or `+94…` formats).
 - `/admin/*` requires `role=admin` **and** a session started from the admin app.
 - Password reset and password change revoke all sessions. Login/register/reset are rate-limited per IP.
 - Every login, failed login, reset and admin settings change is written to `audit_logs`.
+
+## Phone verification (voice call OTP)
+
+New client accounts must verify their mobile number before using the app.
+
+1. Sign-up requires a Sri Lankan mobile (`07X XXX XXXX`, stored as `+947…`). The user lands on `/app/verify-phone`.
+2. **Call me now** (`POST /auth/phone/call`) creates a 4-digit code and asks the caller to deliver it. The IVR reads
+   the code (press 1 to repeat). Call progress (`queued → ringing → answered → completed`, or `no_answer` / `busy` /
+   `failed`) reaches the page over the WebSocket (`phone.call`), with polling as a fallback.
+3. The user types the code (`POST /auth/phone/verify`); `users.phone_verified_at` is set and the app opens.
+
+Rules: the code is stored only as an HMAC bound to the account and number; it expires after 5 minutes and locks after
+3 wrong attempts; a new call replaces the previous code; one call per 60 s and at most 3 calls an hour per account and
+per number. Until verified, client requests to app endpoints get `403 phone_not_verified` (admins are exempt);
+`/me` and `/auth/phone/*` stay open. Changing the number in the profile clears the verification. Accounts that existed
+before migration 000010 were marked verified.
+
+Phase 1 uses a fake caller: in development the code is printed in the API log (`fake voice call`). Phase 2 replaces it
+with a separate voice service that drives Asterisk (AMI and ARI) over the SIP trunk; it reports call events to
+`POST /internal/voice/events`.
 
 ## Database
 

@@ -13,6 +13,21 @@ var (
 
 var ErrInvalidPhone = errors.New("invalid phone number")
 
+var sriLankanMobile = regexp.MustCompile(`^\+947[0-9]{8}$`)
+
+// IsSriLankanMobile reports whether an E.164 number is a Sri Lankan mobile (+947XXXXXXXX),
+// the only numbers the verification call can reach.
+func IsSriLankanMobile(e164 string) bool { return sriLankanMobile.MatchString(e164) }
+
+// NormalizeMobile is NormalizePhone restricted to Sri Lankan mobiles.
+func NormalizeMobile(in string) (string, error) {
+	p, err := NormalizePhone(in)
+	if err != nil || !IsSriLankanMobile(p) {
+		return "", ErrInvalidPhone
+	}
+	return p, nil
+}
+
 // NormalizePhone converts common Sri Lankan and international formats to E.164.
 //
 //	"077 123 4567"  -> "+94771234567"

@@ -25,3 +25,23 @@ func TestNormalizePhone(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeMobile(t *testing.T) {
+	cases := []struct {
+		in, want string
+		ok       bool
+	}{
+		{"0771234567", "+94771234567", true},
+		{"+94 70 123 4567", "+94701234567", true},
+		{"0112345678", "", false},    // Sri Lankan landline
+		{"+447911123456", "", false}, // not Sri Lankan
+		{"+9477123456", "", false},   // too short
+		{"", "", false},
+	}
+	for _, tc := range cases {
+		got, err := NormalizeMobile(tc.in)
+		if (err == nil) != tc.ok || got != tc.want {
+			t.Errorf("NormalizeMobile(%q) = %q, %v; want %q ok=%v", tc.in, got, err, tc.want, tc.ok)
+		}
+	}
+}

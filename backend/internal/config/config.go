@@ -47,27 +47,36 @@ type Config struct {
 	TrustedProxies []string
 	// CookieSecure marks the refresh cookie Secure (HTTPS only). Defaults to true outside development.
 	CookieSecure bool
+
+	// VoiceCaller picks who places phone-verification calls: "fake" (logs the call; the code is
+	// shown in the log in development only). The voice service + Asterisk caller arrives in Phase 2.
+	VoiceCaller string
+	// VoiceEventsSecret protects POST /internal/voice/events (call progress from the voice
+	// service). Empty = the endpoint is not mounted.
+	VoiceEventsSecret string
 }
 
 func Load() (*Config, error) {
 	LoadDotEnv()
 	c := &Config{
-		Env:              get("APP_ENV", "development"),
-		Host:             os.Getenv("HOST"),
-		Port:             get("PORT", "4000"),
-		DatabaseURL:      os.Getenv("DATABASE_URL"),
-		JWTAccessSecret:  os.Getenv("JWT_ACCESS_SECRET"),
-		JWTRefreshSecret: os.Getenv("JWT_REFRESH_SECRET"),
-		CORSOrigins:      split(get("CORS_ORIGINS", "http://localhost:5173,http://localhost:5174")),
-		Timezone:         get("DISPLAY_TIMEZONE", "Asia/Colombo"),
-		WebBaseURL:       strings.TrimRight(get("WEB_BASE_URL", "http://localhost:5173"), "/"),
-		AdminBaseURL:     strings.TrimRight(get("ADMIN_BASE_URL", "http://localhost:5174"), "/"),
-		SMTPHost:         get("SMTP_HOST", "localhost"),
-		SMTPPort:         get("SMTP_PORT", "1025"),
-		SMTPFrom:         get("SMTP_FROM", "ChargeSpot <no-reply@chargespot.local>"),
-		SMTPUser:         os.Getenv("SMTP_USERNAME"),
-		SMTPPass:         os.Getenv("SMTP_PASSWORD"),
-		TrustedProxies:   split(os.Getenv("TRUSTED_PROXIES")),
+		Env:               get("APP_ENV", "development"),
+		Host:              os.Getenv("HOST"),
+		Port:              get("PORT", "4000"),
+		DatabaseURL:       os.Getenv("DATABASE_URL"),
+		JWTAccessSecret:   os.Getenv("JWT_ACCESS_SECRET"),
+		JWTRefreshSecret:  os.Getenv("JWT_REFRESH_SECRET"),
+		CORSOrigins:       split(get("CORS_ORIGINS", "http://localhost:5173,http://localhost:5174")),
+		Timezone:          get("DISPLAY_TIMEZONE", "Asia/Colombo"),
+		WebBaseURL:        strings.TrimRight(get("WEB_BASE_URL", "http://localhost:5173"), "/"),
+		AdminBaseURL:      strings.TrimRight(get("ADMIN_BASE_URL", "http://localhost:5174"), "/"),
+		SMTPHost:          get("SMTP_HOST", "localhost"),
+		SMTPPort:          get("SMTP_PORT", "1025"),
+		SMTPFrom:          get("SMTP_FROM", "ChargeSpot <no-reply@chargespot.local>"),
+		SMTPUser:          os.Getenv("SMTP_USERNAME"),
+		SMTPPass:          os.Getenv("SMTP_PASSWORD"),
+		TrustedProxies:    split(os.Getenv("TRUSTED_PROXIES")),
+		VoiceCaller:       get("VOICE_CALLER", "fake"),
+		VoiceEventsSecret: os.Getenv("VOICE_EVENTS_SECRET"),
 	}
 
 	var err error
@@ -91,6 +100,12 @@ func Load() (*Config, error) {
 	}
 	if c.CookieSecure, err = strconv.ParseBool(get("COOKIE_SECURE", strconv.FormatBool(c.Env != "development"))); err != nil {
 		return nil, fmt.Errorf("COOKIE_SECURE must be true or false")
+	}
+	if c.VoiceCaller != "fake" {
+		return nil, fmt.Errorf("VOICE_CALLER must be \"fake\" (the voice service caller comes in Phase 2)")
+	}
+	if c.VoiceEventsSecret != "" && len(c.VoiceEventsSecret) < 32 {
+		return nil, fmt.Errorf("VOICE_EVENTS_SECRET must be at least 32 characters")
 	}
 	if _, err = time.LoadLocation(c.Timezone); err != nil {
 		return nil, fmt.Errorf("DISPLAY_TIMEZONE: %w", err)

@@ -116,6 +116,57 @@ paths:
         '200': { $ref: '#/components/responses/Message' }
         '400': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /auth/phone/status:
+    get:
+      tags: [Auth]
+      summary: Phone verification state and the latest verification call
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/PhoneVerificationStatus' } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/phone/call:
+    post:
+      tags: [Auth]
+      summary: Call the account's mobile and read a new 4-digit code (the previous code stops working)
+      description: One call per 60 s; at most 3 calls per hour per account and per number. Sri Lankan mobiles only.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '202':
+          description: Call queued
+          content: { application/json: { schema: { $ref: '#/components/schemas/PhoneVerificationStatus' } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/Error' }
+  /auth/phone/verify:
+    post:
+      tags: [Auth]
+      summary: Check the code heard on the call
+      description: Codes expire after 5 minutes and lock after 3 wrong attempts (error codes code_incorrect, code_expired, code_locked, code_not_requested).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{4}$' }
+      responses:
+        '200':
+          description: Verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /me:
     get:
       tags: [Me]
@@ -1091,11 +1142,11 @@ components:
       description: At least one letter and one number.
     RegisterRequest:
       type: object
-      required: [full_name, email, password]
+      required: [full_name, email, phone, password]
       properties:
         full_name: { type: string, minLength: 2, maxLength: 120 }
         email: { type: string, format: email }
-        phone: { type: string, description: 'Optional. Local (077…) or E.164 (+94…); stored as E.164.' }
+        phone: { type: string, description: 'Sri Lankan mobile, local (077…) or E.164 (+947…); stored as E.164. Must be verified by a voice call before the app can be used.' }
         password: { $ref: '#/components/schemas/Password' }
         refresh_in_body: { type: boolean, default: false }
     LoginRequest:
@@ -1128,6 +1179,7 @@ components:
         full_name: { type: string }
         email: { type: string, format: email }
         phone: { type: string, nullable: true }
+        phone_verified_at: { type: string, format: date-time, nullable: true, description: 'Null until the mobile is verified. Client accounts get 403 phone_not_verified on app endpoints until then.' }
         role: { type: string, enum: [client, admin] }
         status: { type: string, enum: [active, blocked] }
         no_show_strikes: { type: integer }
@@ -1136,6 +1188,26 @@ components:
         notify_in_app: { type: boolean }
         last_login_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
+    PhoneVerificationStatus:
+      type: object
+      properties:
+        phone: { type: string, nullable: true }
+        verified: { type: boolean }
+        resend_after_seconds: { type: integer, description: 0 when a new call can be requested }
+        code_length: { type: integer, example: 4 }
+        max_calls_per_hour: { type: integer, example: 3 }
+        verification:
+          type: object
+          nullable: true
+          properties:
+            id: { type: string, format: uuid }
+            phone: { type: string }
+            call_status: { type: string, enum: [queued, ringing, answered, completed, no_answer, busy, failed] }
+            hangup_cause: { type: string, nullable: true }
+            attempts_left: { type: integer }
+            expires_at: { type: string, format: date-time }
+            expired: { type: boolean }
+            created_at: { type: string, format: date-time }
     BookingRulesInput:
       type: object
       required: [slot_minutes, max_advance_days, max_strikes, hold_minutes, block_days, min_booking_minutes, max_booking_minutes]

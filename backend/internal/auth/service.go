@@ -76,20 +76,18 @@ type Session struct {
 type RegisterInput struct {
 	FullName string `json:"full_name" validate:"required,min=2,max=120"`
 	Email    string `json:"email" validate:"required,email,max=254"`
-	Phone    string `json:"phone" validate:"omitempty,max=20"`
+	// Required: the account stays limited until this mobile is verified by a voice call.
+	Phone    string `json:"phone" validate:"required,max=20"`
 	Password string `json:"password" validate:"required,password"`
 }
 
 func (s *Service) Register(ctx context.Context, in RegisterInput, ci ClientInfo) (*Session, error) {
 	email := strings.ToLower(strings.TrimSpace(in.Email))
-	var phone *string
-	if strings.TrimSpace(in.Phone) != "" {
-		p, err := user.NormalizePhone(in.Phone)
-		if err != nil {
-			return nil, httpx.Validation(map[string]any{"phone": "Enter a valid phone number, e.g. 0771234567 or +94771234567."})
-		}
-		phone = &p
+	p, err := user.NormalizeMobile(in.Phone)
+	if err != nil {
+		return nil, httpx.Validation(map[string]any{"phone": "Enter a Sri Lankan mobile number, e.g. 0771234567 or +94771234567."})
 	}
+	phone := &p
 	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcryptCost)
 	if err != nil {
 		return nil, fmt.Errorf("hash password: %w", err)

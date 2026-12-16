@@ -14,6 +14,7 @@ type LiveEvent =
   | { type: 'reservation.updated'; data: { id: string; status: string } }
   | { type: 'session.progress'; data: ChargingSession }
   | { type: 'notification.new'; data: { id: string; type: string; title: string } }
+  | { type: 'phone.call'; data: { verification_id: string; call_status: string } }
   | { type: 'hello' | 'auth.ok' | 'auth.error' | 'pong'; data?: unknown };
 
 const LiveContext = createContext(false);
@@ -35,6 +36,9 @@ function apply(qc: QueryClient, ev: LiveEvent) {
       break;
     case 'notification.new':
       qc.invalidateQueries({ queryKey: ['notifications'] });
+      break;
+    case 'phone.call':
+      qc.invalidateQueries({ queryKey: ['phone-status'] });
       break;
   }
 }

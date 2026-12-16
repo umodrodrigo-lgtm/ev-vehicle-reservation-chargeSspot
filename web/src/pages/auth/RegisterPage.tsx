@@ -12,14 +12,15 @@ import { PasswordInput } from '@/components/common/PasswordInput';
 import { toApiError } from '@/lib/api';
 import { applyServerErrors } from '@/lib/forms';
 import { usePageMeta } from '@/lib/seo';
-import { optionalPhoneSchema, passwordSchema } from '@/lib/validation';
+import { VERIFY_PHONE_PATH } from '@/auth/RequireAuth';
+import { passwordSchema, phoneSchema } from '@/lib/validation';
 import { AuthLayout } from './AuthLayout';
 
 const schema = z
   .object({
     full_name: z.string().trim().min(2, 'Enter your full name').max(120),
     email: z.string().trim().email('Enter a valid email address'),
-    phone: optionalPhoneSchema,
+    phone: phoneSchema,
     password: passwordSchema,
     confirm: z.string(),
     terms: z.literal(true, { errorMap: () => ({ message: 'Please accept the terms to continue' }) }),
@@ -54,8 +55,8 @@ export function RegisterPage() {
     setFormError(null);
     try {
       const user = await signUp({ full_name: v.full_name, email: v.email, phone: v.phone, password: v.password });
-      toast.success(`Welcome to ChargeSpot, ${user.full_name.split(' ')[0]}!`);
-      navigate(safeNext(params.get('next')), { replace: true });
+      toast.success(`Welcome to ChargeSpot, ${user.full_name.split(' ')[0]}! One last step: verify your mobile.`);
+      navigate(`${VERIFY_PHONE_PATH}?next=${encodeURIComponent(safeNext(params.get('next')))}`, { replace: true });
     } catch (e) {
       const err = toApiError(e);
       if (err.code === 'email_taken') setError('email', { message: 'An account with this email already exists. Try signing in.' }, { shouldFocus: true });
@@ -85,7 +86,7 @@ export function RegisterPage() {
         <Field label="Email" error={errors.email?.message} required>
           <Input type="email" inputMode="email" autoComplete="email" {...register('email')} />
         </Field>
-        <Field label="Mobile number" hint="Optional. You can sign in with it instead of your email." error={errors.phone?.message}>
+        <Field label="Mobile number" hint="We’ll call this number with a 4-digit code to verify it. Sri Lankan mobiles only." error={errors.phone?.message} required>
           <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="077 123 4567" {...register('phone')} />
         </Field>
         <div className="grid gap-2">

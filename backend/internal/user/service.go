@@ -44,9 +44,10 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, in UpdateProf
 		params.FullName = &n
 	}
 	if in.Phone != nil && strings.TrimSpace(*in.Phone) != "" {
-		p, err := NormalizePhone(*in.Phone)
+		// Only numbers the verification call can reach; changing it means verifying again.
+		p, err := NormalizeMobile(*in.Phone)
 		if err != nil {
-			return db.User{}, httpx.Validation(map[string]any{"phone": "Enter a valid phone number, e.g. 0771234567 or +94771234567."})
+			return db.User{}, httpx.Validation(map[string]any{"phone": "Enter a Sri Lankan mobile number, e.g. 0771234567 or +94771234567."})
 		}
 		params.Phone = &p
 	}

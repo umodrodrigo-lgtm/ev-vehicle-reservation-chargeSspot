@@ -1,14 +1,21 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { PageSpinner } from '@/components/common/States';
+import type { User } from '@/lib/types';
 import { safeNext, useAuth } from './AuthProvider';
 
+export const VERIFY_PHONE_PATH = '/app/verify-phone';
+
+/** Client accounts must verify their mobile number before using the app (admins are exempt). */
+export const needsPhoneVerification = (u: User | null) => !!u && u.role !== 'admin' && !u.phone_verified_at;
+
 export function RequireAuth() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const loc = useLocation();
   if (status === 'loading') return <PageSpinner label="Checking your session" />;
-  if (status === 'anonymous') {
-    const next = encodeURIComponent(loc.pathname + loc.search);
-    return <Navigate to={`/login?next=${next}`} replace />;
+  const next = encodeURIComponent(loc.pathname + loc.search);
+  if (status === 'anonymous') return <Navigate to={`/login?next=${next}`} replace />;
+  if (needsPhoneVerification(user) && loc.pathname !== VERIFY_PHONE_PATH) {
+    return <Navigate to={`${VERIFY_PHONE_PATH}?next=${next}`} replace />;
   }
   return <Outlet />;
 }

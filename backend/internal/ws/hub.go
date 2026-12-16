@@ -30,6 +30,7 @@ const (
 	SessionProgress    = "session.progress"    // owner + admins: session view
 	NotificationNew    = "notification.new"    // owner: {id, type, title}
 	AdminActivity      = "admin.activity"      // admins: {kind, ...}
+	PhoneCall          = "phone.call"          // owner: {verification_id, call_status}
 )
 
 type Event struct {

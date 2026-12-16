@@ -74,16 +74,16 @@ func TestRegisterLoginRefreshRotationAndReuse(t *testing.T) {
 	email := uniqueEmail()
 	cleanupUser(t, store, email)
 
-	s1, err := svc.Register(ctx, RegisterInput{FullName: "Test Driver", Email: strings.ToUpper(email), Phone: "",
+	s1, err := svc.Register(ctx, RegisterInput{FullName: "Test Driver", Email: strings.ToUpper(email), Phone: mobile(),
 		Password: "Passw0rd!"}, ClientInfo{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s1.User.Email != email || s1.User.Role != "client" {
+	if s1.User.Email != email || s1.User.Role != "client" || s1.User.PhoneVerifiedAt != nil {
 		t.Fatalf("unexpected user %+v", s1.User)
 	}
 
-	if _, err := svc.Register(ctx, RegisterInput{FullName: "Dup", Email: email, Password: "Passw0rd!"}, ClientInfo{}); code(err) != "email_taken" {
+	if _, err := svc.Register(ctx, RegisterInput{FullName: "Dup", Email: email, Phone: mobile(), Password: "Passw0rd!"}, ClientInfo{}); code(err) != "email_taken" {
 		t.Fatalf("duplicate email: want email_taken, got %v", err)
 	}
 	if _, err := svc.Login(ctx, LoginInput{Identifier: email, Password: "wrong-pass1"}, ScopeWeb, ClientInfo{}); code(err) != "invalid_credentials" {
@@ -159,7 +159,7 @@ func TestPasswordResetFlow(t *testing.T) {
 	email := uniqueEmail()
 	cleanupUser(t, store, email)
 
-	s, err := svc.Register(ctx, RegisterInput{FullName: "Reset User", Email: email, Password: "Passw0rd!"}, ClientInfo{})
+	s, err := svc.Register(ctx, RegisterInput{FullName: "Reset User", Email: email, Phone: mobile(), Password: "Passw0rd!"}, ClientInfo{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,5 +186,21 @@ func TestPasswordResetFlow(t *testing.T) {
 	}
 	if _, err := svc.Login(ctx, LoginInput{Identifier: email, Password: "NewPassw0rd"}, ScopeWeb, ClientInfo{}); err != nil {
 		t.Fatalf("login with new password: %v", err)
+	}
+}
+
+// mobile returns a random Sri Lankan mobile in local format (registration requires one).
+func mobile() string { return fmt.Sprintf("077%07d", rand.IntN(10_000_000)) }
+
+func TestRegisterRequiresSriLankanMobile(t *testing.T) {
+	svc, store, _ := setup(t)
+	ctx := context.Background()
+	email := uniqueEmail()
+	cleanupUser(t, store, email)
+	for _, phone := range []string{"", "0112345678", "+447911123456"} {
+		_, err := svc.Register(ctx, RegisterInput{FullName: "No Mobile", Email: email, Phone: phone, Password: "Passw0rd!"}, ClientInfo{})
+		if code(err) != "validation_error" {
+			t.Errorf("phone %q: want validation_error, got %v", phone, err)
+		}
 	}
 }

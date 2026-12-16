@@ -16,6 +16,7 @@ type Public struct {
 	FullName            string     `json:"full_name"`
 	Email               string     `json:"email"`
 	Phone               *string    `json:"phone"`
+	PhoneVerifiedAt     *time.Time `json:"phone_verified_at"`
 	Role                string     `json:"role"`
 	Status              string     `json:"status"`
 	NoShowStrikes       int32      `json:"no_show_strikes"`
@@ -32,6 +33,7 @@ func ToPublic(u db.User) Public {
 		FullName:            u.FullName,
 		Email:               u.Email,
 		Phone:               u.Phone,
+		PhoneVerifiedAt:     u.PhoneVerifiedAt,
 		Role:                u.Role,
 		Status:              u.Status,
 		NoShowStrikes:       u.NoShowStrikes,

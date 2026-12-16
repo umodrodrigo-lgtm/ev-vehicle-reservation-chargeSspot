@@ -37,7 +37,7 @@ func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, 
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (full_name, email, phone, password_hash, role)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at
+RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
 `
 
 type CreateUserParams struct {
@@ -72,12 +72,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PhoneVerifiedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at FROM users WHERE email = $1::citext
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users WHERE email = $1::citext
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -98,12 +99,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PhoneVerifiedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at FROM users WHERE id = $1
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -124,12 +126,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PhoneVerifiedAt,
 	)
 	return i, err
 }
 
 const getUserByPhone = `-- name: GetUserByPhone :one
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at FROM users WHERE phone = $1
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users WHERE phone = $1
 `
 
 func (q *Queries) GetUserByPhone(ctx context.Context, phone *string) (User, error) {
@@ -150,12 +153,13 @@ func (q *Queries) GetUserByPhone(ctx context.Context, phone *string) (User, erro
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PhoneVerifiedAt,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at FROM users
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users
 WHERE ($1::text IS NULL OR role = $1)
   AND ($2::text IS NULL OR status = $2)
   AND ($3::text IS NULL
@@ -204,6 +208,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, e
 			&i.LastLoginAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PhoneVerifiedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -216,7 +221,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, e
 }
 
 const resetUserStrikes = `-- name: ResetUserStrikes :one
-UPDATE users SET no_show_strikes = 0, booking_blocked_until = NULL WHERE id = $1 RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at
+UPDATE users SET no_show_strikes = 0, booking_blocked_until = NULL WHERE id = $1 RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
 `
 
 func (q *Queries) ResetUserStrikes(ctx context.Context, id uuid.UUID) (User, error) {
@@ -237,12 +242,13 @@ func (q *Queries) ResetUserStrikes(ctx context.Context, id uuid.UUID) (User, err
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PhoneVerifiedAt,
 	)
 	return i, err
 }
 
 const setUserStatus = `-- name: SetUserStatus :one
-UPDATE users SET status = $1 WHERE id = $2 RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at
+UPDATE users SET status = $1 WHERE id = $2 RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
 `
 
 type SetUserStatusParams struct {
@@ -268,6 +274,7 @@ func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (U
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PhoneVerifiedAt,
 	)
 	return i, err
 }
@@ -299,10 +306,13 @@ const updateUserProfile = `-- name: UpdateUserProfile :one
 UPDATE users SET
   full_name     = COALESCE($1, full_name),
   phone         = COALESCE($2, phone),
+  -- A new number has to be verified again.
+  phone_verified_at = CASE WHEN $2::text IS NOT NULL AND $2::text IS DISTINCT FROM phone
+                           THEN NULL ELSE phone_verified_at END,
   notify_email  = COALESCE($3, notify_email),
   notify_in_app = COALESCE($4, notify_in_app)
 WHERE id = $5
-RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at
+RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
 `
 
 type UpdateUserProfileParams struct {
@@ -337,6 +347,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PhoneVerifiedAt,
 	)
 	return i, err
 }

@@ -3,6 +3,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/chargespot/backend/internal/auth"
+	"github.com/chargespot/backend/internal/db"
 	"github.com/chargespot/backend/internal/httpx"
 )
 
@@ -80,6 +82,35 @@ func RequireRole(roles ...string) gin.HandlerFunc {
 			}
 		}
 		httpx.Fail(c, httpx.Forbidden("You don't have permission to do this."))
+	}
+}
+
+// PhoneGate is the lookup RequirePhoneVerified needs (satisfied by *db.Store).
+type PhoneGate interface {
+	GetUserPhoneGate(ctx context.Context, id uuid.UUID) (db.GetUserPhoneGateRow, error)
+}
+
+// RequirePhoneVerified blocks client accounts whose mobile number is not verified yet
+// (403 phone_not_verified). Admins are not affected. Use after RequireAuth.
+//
+// It reads the database on each request instead of trusting a token claim, so changing the
+// number takes effect at once.
+func RequirePhoneVerified(store PhoneGate) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		g, err := store.GetUserPhoneGate(c.Request.Context(), UserID(c))
+		if err != nil {
+			if db.IsNotFound(err) {
+				httpx.Fail(c, httpx.New(http.StatusUnauthorized, "invalid_token", "Invalid session."))
+				return
+			}
+			httpx.Fail(c, err)
+			return
+		}
+		if g.Role != "admin" && g.PhoneVerifiedAt == nil {
+			httpx.Fail(c, httpx.New(http.StatusForbidden, "phone_not_verified", "Verify your mobile number to continue."))
+			return
+		}
+		c.Next()
 	}
 }
 

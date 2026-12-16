@@ -70,7 +70,7 @@ function ProfileForm({ user }: { user: User }) {
       </Field>
       <Field
         label="Mobile number"
-        hint={user.phone ? 'Used to sign in and for booking reminders. You can change it but not remove it.' : 'Optional. Lets you sign in with your phone.'}
+        hint={user.phone ? 'Used to sign in and for booking reminders. A new number must be verified with a call before you can keep using the app.' : 'Optional. Lets you sign in with your phone.'}
         error={errors.phone?.message}
       >
         <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="077 123 4567" {...register('phone')} />

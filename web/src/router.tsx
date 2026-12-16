@@ -38,6 +38,8 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     hydrateFallbackElement: <PageSpinner />,
     children: [
+      // Before the app shell: new accounts verify their mobile number here first.
+      { path: 'verify-phone', ...page(() => import('./pages/auth/VerifyPhonePage'), 'VerifyPhonePage') },
       {
         ...page(() => import('./components/layout/AppLayout'), 'AppLayout'),
         children: [

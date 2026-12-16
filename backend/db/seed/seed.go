@@ -96,8 +96,8 @@ func upsertUser(ctx context.Context, tx pgx.Tx, u DemoUser) error {
 	}
 	var userID string
 	err = tx.QueryRow(ctx, `
-		INSERT INTO users (full_name, email, phone, password_hash, role)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO users (full_name, email, phone, password_hash, role, phone_verified_at)
+		VALUES ($1, $2, $3, $4, $5, now()) -- demo numbers count as verified
 		ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name
 		RETURNING id`, u.FullName, u.Email, u.Phone, string(hash), u.Role).Scan(&userID)
 	if err != nil {
