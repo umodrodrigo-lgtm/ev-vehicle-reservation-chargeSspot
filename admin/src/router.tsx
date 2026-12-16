@@ -28,6 +28,7 @@ export const router = createBrowserRouter([
           { path: 'stations/:id', ...page(() => import('./pages/StationEditPage'), 'StationEditPage') },
           { path: 'users', ...page(() => import('./pages/UsersPage'), 'UsersPage') },
           { path: 'users/:id', ...page(() => import('./pages/UsersPage'), 'UserDetailPage') },
+          { path: 'phone-verifications', ...page(() => import('./pages/PhoneVerificationsPage'), 'PhoneVerificationsPage') },
           { path: 'catalog', ...page(() => import('./pages/CatalogPage'), 'CatalogPage') },
           { path: 'reviews', ...page(() => import('./pages/ModerationPages'), 'ReviewsPage') },
           { path: 'reports', ...page(() => import('./pages/ModerationPages'), 'ReportsPage') },

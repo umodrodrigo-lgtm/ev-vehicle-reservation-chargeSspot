@@ -39,6 +39,11 @@ function apply(qc: QueryClient, ev: LiveEvent) {
       qc.setQueryData<{ session?: ChargingSession }>(['booking', s.reservation_id], (b) => (b ? { ...b, session: s } : b));
       break;
     }
+    case 'phone.call':
+      qc.invalidateQueries({ queryKey: ['phone-verifications'] });
+      qc.invalidateQueries({ queryKey: ['users'] });
+      qc.invalidateQueries({ queryKey: ['user'] });
+      break;
     case 'admin.activity': {
       const { kind } = ev.data as { kind: string };
       qc.invalidateQueries({ queryKey: ['dashboard'] });

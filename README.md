@@ -300,7 +300,8 @@ Open http://localhost:5174 and sign in with the admin demo account. Driver accou
 | `/sessions` | Live charging sessions with progress; stop a session |
 | `/bookings` | All bookings with filters in the URL, CSV export, detail sheet: cancel (reason required, driver notified), check in, stop |
 | `/stations`, `/stations/new`, `/stations/:id` | Stations: details, map position, opening hours, amenities; chargers and plugs; maintenance blocks (warns about bookings they would cancel) |
-| `/users`, `/users/:id` | Drivers and staff: cars, stats, recent bookings; block / unblock (signs them out and cancels upcoming bookings), clear strikes |
+| `/users`, `/users/:id` | Drivers and staff: cars, stats, recent bookings; block / unblock (signs them out and cancels upcoming bookings), clear strikes; "Phone not verified" flag and filter, and the user's verification calls |
+| `/phone-verifications` | Phone verification: verified / not-verified drivers, 7-day call results (answered, not reached, verified), every verification call with its call status, hangup cause, result and wrong tries; updates live |
 | `/catalog` | Vehicle catalog: add/edit variants and plugs, hide from the picker; “Can't find my car?” requests (approve with a variant, or reject) |
 | `/reviews`, `/reports`, `/messages` | Moderation: hide reviews, work through problem reports (optionally notifying the driver), contact-form inbox |
 | `/settings` | Booking rules |

@@ -24,10 +24,11 @@ import {
 import { api, errorText } from '@/lib/api';
 import { connectorLabel, formatDateTime, formatKwh, formatSlot, timeAgo } from '@/lib/format';
 import { useDebounced, usePageTitle, useUrlFilters } from '@/lib/hooks';
-import type { BookingRow, Paged, User, UserDetail } from '@/lib/types';
+import type { BookingRow, Paged, PhoneVerificationRow, User, UserDetail } from '@/lib/types';
+import { CallsTable, PhoneVerifiedPill, formatPhone } from '@/components/phone';
 import { useAuth } from '@/auth/AuthProvider';
 
-function UserPills({ u }: { u: User }) {
+function UserPills({ u, showVerified = false }: { u: User; showVerified?: boolean }) {
   const blockedBooking = u.booking_blocked_until && new Date(u.booking_blocked_until) > new Date();
   return (
     <div className="flex flex-wrap gap-1">
@@ -35,13 +36,14 @@ function UserPills({ u }: { u: User }) {
       {u.status === 'blocked' ? <Pill icon={Ban} label="Blocked" className={tone.bad} /> : null}
       {blockedBooking ? <Pill label="Booking paused" className={tone.warn} /> : null}
       {u.no_show_strikes ? <Pill label={`${u.no_show_strikes} strike${u.no_show_strikes > 1 ? 's' : ''}`} className={tone.warn} /> : null}
+      <PhoneVerifiedPill u={u} showVerified={showVerified} />
     </div>
   );
 }
 
 export function UsersPage() {
   usePageTitle('Users');
-  const f = useUrlFilters(['q', 'role', 'status'] as const);
+  const f = useUrlFilters(['q', 'role', 'status', 'phone'] as const);
   const [search, setSearch] = useState(f.values.q);
   const debounced = useDebounced(search, 300);
   useEffect(() => {
@@ -76,6 +78,13 @@ export function UsersPage() {
               <option value="blocked">Blocked</option>
             </NativeSelect>
           </FilterField>
+          <FilterField label="Phone">
+            <NativeSelect className="h-9" value={f.values.phone} onChange={(e) => f.set({ phone: e.target.value })}>
+              <option value="">All</option>
+              <option value="verified">Verified</option>
+              <option value="unverified">Not verified</option>
+            </NativeSelect>
+          </FilterField>
         </Toolbar>
         <Table label="Users">
           <thead>
@@ -98,7 +107,7 @@ export function UsersPage() {
                   </Td>
                   <Td>
                     <span className="break-all">{u.email}</span>
-                    {u.phone ? <span className="block text-xs text-muted-foreground">{u.phone}</span> : null}
+                    {u.phone ? <span className="block text-xs text-muted-foreground">{formatPhone(u.phone)}</span> : null}
                   </Td>
                   <Td>
                     <UserPills u={u} />
@@ -124,6 +133,10 @@ export function UserDetailPage() {
   const bookings = useQuery({
     queryKey: ['bookings', { user_id: id }, 1],
     queryFn: async () => (await api.get<Paged<BookingRow>>('/admin/reservations', { params: { user_id: id, page_size: 10 } })).data,
+  });
+  const calls = useQuery({
+    queryKey: ['phone-verifications', 'list', { user_id: id }, 1],
+    queryFn: async () => (await api.get<Paged<PhoneVerificationRow>>('/admin/phone-verifications', { params: { user_id: id, page_size: 5 } })).data,
   });
   usePageTitle(q.data?.user.full_name ?? 'User');
   const [dialog, setDialog] = useState<'block' | 'unblock' | 'strikes' | null>(null);
@@ -161,7 +174,7 @@ export function UserDetailPage() {
         description={
           <>
             {u.email}
-            {u.phone ? ` · ${u.phone}` : ''} · joined {formatDateTime(u.created_at, { dateStyle: 'medium' })}
+            {u.phone ? ` · ${formatPhone(u.phone)}` : ''} · joined {formatDateTime(u.created_at, { dateStyle: 'medium' })}
           </>
         }
         actions={
@@ -183,7 +196,10 @@ export function UserDetailPage() {
           </>
         }
       />
-      <UserPills u={u} />
+      <UserPills u={u} showVerified />
+      {u.role !== 'admin' && u.phone_verified_at ? (
+        <p className="text-sm text-muted-foreground">Mobile number verified {formatDateTime(u.phone_verified_at)}.</p>
+      ) : null}
       {paused ? (
         <p className="text-sm text-status-reserved">Booking paused until {formatDateTime(u.booking_blocked_until!)} after too many missed bookings.</p>
       ) : null}
@@ -263,6 +279,18 @@ export function UserDetailPage() {
           </Table>
         </Panel>
       </div>
+
+      {u.role !== 'admin' ? (
+        <Panel>
+          <div className="flex items-center justify-between p-4 pb-2">
+            <h2 className="font-semibold">Phone verification calls</h2>
+            <Button asChild variant="ghost" size="sm">
+              <Link to={`/phone-verifications?q=${encodeURIComponent(u.email)}`}>All calls</Link>
+            </Button>
+          </div>
+          <CallsTable q={calls} showUser={false} />
+        </Panel>
+      ) : null}
 
       <ConfirmDialog
         open={dialog === 'block'}

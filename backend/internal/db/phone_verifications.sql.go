@@ -12,6 +12,162 @@ import (
 	"github.com/google/uuid"
 )
 
+const adminCountPhoneVerifications = `-- name: AdminCountPhoneVerifications :one
+SELECT count(*)
+FROM phone_verifications pv
+JOIN users u ON u.id = pv.user_id
+WHERE ($1::uuid IS NULL OR pv.user_id = $1)
+  AND ($2::text IS NULL OR pv.call_status = $2)
+  AND ($3::text IS NULL
+       OR u.full_name ILIKE '%' || $3 || '%'
+       OR u.email::text ILIKE '%' || $3 || '%'
+       OR pv.phone ILIKE '%' || $3 || '%')
+`
+
+type AdminCountPhoneVerificationsParams struct {
+	UserID     *uuid.UUID `json:"user_id"`
+	CallStatus *string    `json:"call_status"`
+	Search     *string    `json:"search"`
+}
+
+func (q *Queries) AdminCountPhoneVerifications(ctx context.Context, arg AdminCountPhoneVerificationsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, adminCountPhoneVerifications, arg.UserID, arg.CallStatus, arg.Search)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const adminListPhoneVerifications = `-- name: AdminListPhoneVerifications :many
+
+SELECT pv.id, pv.user_id, u.full_name AS user_name, u.email AS user_email, pv.phone,
+       pv.call_status, pv.call_id, pv.hangup_cause, pv.attempts, pv.max_attempts,
+       pv.expires_at, pv.verified_at, pv.cancelled_at, pv.created_at, pv.updated_at,
+       (CASE
+          WHEN pv.verified_at IS NOT NULL THEN 'verified'
+          WHEN pv.cancelled_at IS NOT NULL THEN 'replaced'
+          WHEN pv.attempts >= pv.max_attempts THEN 'locked'
+          WHEN pv.expires_at <= now() THEN 'expired'
+          ELSE 'pending'
+        END)::text AS result
+FROM phone_verifications pv
+JOIN users u ON u.id = pv.user_id
+WHERE ($1::uuid IS NULL OR pv.user_id = $1)
+  AND ($2::text IS NULL OR pv.call_status = $2)
+  AND ($3::text IS NULL
+       OR u.full_name ILIKE '%' || $3 || '%'
+       OR u.email::text ILIKE '%' || $3 || '%'
+       OR pv.phone ILIKE '%' || $3 || '%')
+ORDER BY pv.created_at DESC
+LIMIT $5 OFFSET $4
+`
+
+type AdminListPhoneVerificationsParams struct {
+	UserID     *uuid.UUID `json:"user_id"`
+	CallStatus *string    `json:"call_status"`
+	Search     *string    `json:"search"`
+	Off        int64      `json:"off"`
+	Lim        int64      `json:"lim"`
+}
+
+type AdminListPhoneVerificationsRow struct {
+	ID          uuid.UUID  `json:"id"`
+	UserID      uuid.UUID  `json:"user_id"`
+	UserName    string     `json:"user_name"`
+	UserEmail   string     `json:"user_email"`
+	Phone       string     `json:"phone"`
+	CallStatus  string     `json:"call_status"`
+	CallID      *string    `json:"call_id"`
+	HangupCause *string    `json:"hangup_cause"`
+	Attempts    int32      `json:"attempts"`
+	MaxAttempts int32      `json:"max_attempts"`
+	ExpiresAt   time.Time  `json:"expires_at"`
+	VerifiedAt  *time.Time `json:"verified_at"`
+	CancelledAt *time.Time `json:"cancelled_at"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	Result      string     `json:"result"`
+}
+
+// ===== Admin =====
+// result: verified | pending (usable now) | expired | locked (too many wrong codes) | replaced (a newer call)
+func (q *Queries) AdminListPhoneVerifications(ctx context.Context, arg AdminListPhoneVerificationsParams) ([]AdminListPhoneVerificationsRow, error) {
+	rows, err := q.db.Query(ctx, adminListPhoneVerifications,
+		arg.UserID,
+		arg.CallStatus,
+		arg.Search,
+		arg.Off,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AdminListPhoneVerificationsRow{}
+	for rows.Next() {
+		var i AdminListPhoneVerificationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.UserName,
+			&i.UserEmail,
+			&i.Phone,
+			&i.CallStatus,
+			&i.CallID,
+			&i.HangupCause,
+			&i.Attempts,
+			&i.MaxAttempts,
+			&i.ExpiresAt,
+			&i.VerifiedAt,
+			&i.CancelledAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Result,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const adminPhoneVerificationSummary = `-- name: AdminPhoneVerificationSummary :one
+SELECT
+  (SELECT count(*) FROM users WHERE role = 'client' AND phone_verified_at IS NULL)::int AS unverified_clients,
+  (SELECT count(*) FROM users WHERE role = 'client' AND phone_verified_at IS NOT NULL)::int AS verified_clients,
+  (SELECT count(*) FROM phone_verifications WHERE verified_at >= $1)::int AS verified_since,
+  (SELECT count(*) FROM phone_verifications WHERE created_at >= $1)::int AS calls_since,
+  (SELECT count(*) FROM phone_verifications WHERE created_at >= $1
+     AND call_status IN ('answered', 'completed'))::int AS answered_since,
+  (SELECT count(*) FROM phone_verifications WHERE created_at >= $1
+     AND call_status IN ('no_answer', 'busy', 'failed'))::int AS unreached_since
+`
+
+type AdminPhoneVerificationSummaryRow struct {
+	UnverifiedClients int32 `json:"unverified_clients"`
+	VerifiedClients   int32 `json:"verified_clients"`
+	VerifiedSince     int32 `json:"verified_since"`
+	CallsSince        int32 `json:"calls_since"`
+	AnsweredSince     int32 `json:"answered_since"`
+	UnreachedSince    int32 `json:"unreached_since"`
+}
+
+func (q *Queries) AdminPhoneVerificationSummary(ctx context.Context, since *time.Time) (AdminPhoneVerificationSummaryRow, error) {
+	row := q.db.QueryRow(ctx, adminPhoneVerificationSummary, since)
+	var i AdminPhoneVerificationSummaryRow
+	err := row.Scan(
+		&i.UnverifiedClients,
+		&i.VerifiedClients,
+		&i.VerifiedSince,
+		&i.CallsSince,
+		&i.AnsweredSince,
+		&i.UnreachedSince,
+	)
+	return i, err
+}
+
 const cancelOpenPhoneVerifications = `-- name: CancelOpenPhoneVerifications :exec
 UPDATE phone_verifications SET cancelled_at = now()
 WHERE user_id = $1 AND verified_at IS NULL AND cancelled_at IS NULL

@@ -15,20 +15,27 @@ const countUsers = `-- name: CountUsers :one
 SELECT count(*) FROM users
 WHERE ($1::text IS NULL OR role = $1)
   AND ($2::text IS NULL OR status = $2)
-  AND ($3::text IS NULL
-       OR full_name ILIKE '%' || $3 || '%'
-       OR email::text ILIKE '%' || $3 || '%'
-       OR phone ILIKE '%' || $3 || '%')
+  AND ($3::bool IS NULL OR (phone_verified_at IS NOT NULL) = $3)
+  AND ($4::text IS NULL
+       OR full_name ILIKE '%' || $4 || '%'
+       OR email::text ILIKE '%' || $4 || '%'
+       OR phone ILIKE '%' || $4 || '%')
 `
 
 type CountUsersParams struct {
-	Role   *string `json:"role"`
-	Status *string `json:"status"`
-	Search *string `json:"search"`
+	Role          *string `json:"role"`
+	Status        *string `json:"status"`
+	PhoneVerified *bool   `json:"phone_verified"`
+	Search        *string `json:"search"`
 }
 
 func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countUsers, arg.Role, arg.Status, arg.Search)
+	row := q.db.QueryRow(ctx, countUsers,
+		arg.Role,
+		arg.Status,
+		arg.PhoneVerified,
+		arg.Search,
+	)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -162,26 +169,29 @@ const listUsers = `-- name: ListUsers :many
 SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users
 WHERE ($1::text IS NULL OR role = $1)
   AND ($2::text IS NULL OR status = $2)
-  AND ($3::text IS NULL
-       OR full_name ILIKE '%' || $3 || '%'
-       OR email::text ILIKE '%' || $3 || '%'
-       OR phone ILIKE '%' || $3 || '%')
+  AND ($3::bool IS NULL OR (phone_verified_at IS NOT NULL) = $3)
+  AND ($4::text IS NULL
+       OR full_name ILIKE '%' || $4 || '%'
+       OR email::text ILIKE '%' || $4 || '%'
+       OR phone ILIKE '%' || $4 || '%')
 ORDER BY created_at DESC
-LIMIT $5 OFFSET $4
+LIMIT $6 OFFSET $5
 `
 
 type ListUsersParams struct {
-	Role   *string `json:"role"`
-	Status *string `json:"status"`
-	Search *string `json:"search"`
-	Off    int64   `json:"off"`
-	Lim    int64   `json:"lim"`
+	Role          *string `json:"role"`
+	Status        *string `json:"status"`
+	PhoneVerified *bool   `json:"phone_verified"`
+	Search        *string `json:"search"`
+	Off           int64   `json:"off"`
+	Lim           int64   `json:"lim"`
 }
 
 func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error) {
 	rows, err := q.db.Query(ctx, listUsers,
 		arg.Role,
 		arg.Status,
+		arg.PhoneVerified,
 		arg.Search,
 		arg.Off,
 		arg.Lim,

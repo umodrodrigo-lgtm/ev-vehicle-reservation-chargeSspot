@@ -67,9 +67,9 @@ type Event struct {
 	HangupCause    string    `json:"hangup_cause" validate:"omitempty,max=64"`
 }
 
-// Publisher pushes live events to a user's open pages (the WebSocket hub).
+// Publisher pushes live events to the user's open pages and the admin panel (the WebSocket hub).
 type Publisher interface {
-	ToUser(id uuid.UUID, ev ws.Event)
+	ToUserAndAdmins(id uuid.UUID, ev ws.Event)
 }
 
 type Service struct {
@@ -221,6 +221,7 @@ func (s *Service) StartCall(ctx context.Context, userID uuid.UUID, ip string) (V
 		})
 		return View{}, httpx.Wrap(fmt.Errorf("place verification call: %w", err), ErrCallFailed.Status, ErrCallFailed.Code, ErrCallFailed.Message)
 	}
+	s.publish(pv)
 	s.audit.Log(ctx, audit.Entry{ActorID: &userID, Action: "auth.phone_call_requested", Entity: "user", EntityID: userID.String(), IP: ip,
 		Metadata: map[string]any{"verification_id": pv.ID}})
 	return s.Status(ctx, userID)
@@ -289,6 +290,9 @@ func (s *Service) Verify(ctx context.Context, userID uuid.UUID, code, ip string)
 		return db.User{}, wrong
 	}
 	if verified {
+		if pv, err := s.store.GetLatestPhoneVerification(ctx, userID); err == nil {
+			s.publish(pv) // admin list shows the result
+		}
 		s.audit.Log(ctx, audit.Entry{ActorID: &userID, Action: "auth.phone_verified", Entity: "user", EntityID: userID.String(), IP: ip,
 			Metadata: map[string]any{"phone": u.Phone}})
 	}
@@ -313,12 +317,17 @@ func (s *Service) HandleEvent(ctx context.Context, ev Event) error {
 		}
 		return nil
 	}
-	if s.pub != nil {
-		s.pub.ToUser(pv.UserID, ws.Event{Type: ws.PhoneCall, Data: map[string]any{
-			"verification_id": pv.ID, "call_status": pv.CallStatus, "hangup_cause": pv.HangupCause,
-		}})
-	}
+	s.publish(pv)
 	return nil
+}
+
+func (s *Service) publish(pv db.PhoneVerification) {
+	if s.pub == nil {
+		return
+	}
+	s.pub.ToUserAndAdmins(pv.UserID, ws.Event{Type: ws.PhoneCall, Data: map[string]any{
+		"verification_id": pv.ID, "call_status": pv.CallStatus, "hangup_cause": pv.HangupCause,
+	}})
 }
 
 // hash binds the code to the account and number it was sent to.

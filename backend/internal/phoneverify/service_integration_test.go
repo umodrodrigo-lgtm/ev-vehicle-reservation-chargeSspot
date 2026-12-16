@@ -39,7 +39,7 @@ type recordingPub struct {
 	events []ws.Event
 }
 
-func (p *recordingPub) ToUser(_ uuid.UUID, ev ws.Event) {
+func (p *recordingPub) ToUserAndAdmins(_ uuid.UUID, ev ws.Event) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.events = append(p.events, ev)
@@ -92,8 +92,8 @@ func TestCallAndVerify(t *testing.T) {
 	if err := svc.HandleEvent(ctx, Event{VerificationID: v.Verification.ID, Status: StatusAnswered, CallID: "c1"}); err != nil {
 		t.Fatal(err)
 	}
-	if len(pub.events) != 1 || pub.events[0].Type != ws.PhoneCall {
-		t.Fatalf("want one phone.call event, got %+v", pub.events)
+	if len(pub.events) != 2 || pub.events[1].Type != ws.PhoneCall { // queued, answered
+		t.Fatalf("want two phone.call events, got %+v", pub.events)
 	}
 
 	wrongCode := "0000"

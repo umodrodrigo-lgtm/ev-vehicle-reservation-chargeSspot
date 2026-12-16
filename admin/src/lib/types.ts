@@ -8,6 +8,8 @@ export interface User {
   full_name: string;
   email: string;
   phone: string | null;
+  /** Null until the mobile number is verified by a voice call. */
+  phone_verified_at: string | null;
   role: Role;
   status: 'active' | 'blocked';
   no_show_strikes: number;
@@ -254,6 +256,39 @@ export interface UserVehicle {
   model_name: string;
   variant_name: string;
   connectors: string[];
+}
+
+// ---- Phone verification
+export type CallStatus = 'queued' | 'ringing' | 'answered' | 'completed' | 'no_answer' | 'busy' | 'failed';
+export type VerificationResult = 'verified' | 'pending' | 'expired' | 'locked' | 'replaced';
+
+export interface PhoneVerificationRow {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  phone: string;
+  call_status: CallStatus;
+  call_id: string | null;
+  hangup_cause: string | null;
+  attempts: number;
+  max_attempts: number;
+  expires_at: string;
+  verified_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+  result: VerificationResult;
+}
+
+export interface PhoneVerificationSummary {
+  unverified_clients: number;
+  verified_clients: number;
+  period_days: number;
+  calls: number;
+  answered: number;
+  unreached: number;
+  verified: number;
 }
 
 export interface UserDetail {

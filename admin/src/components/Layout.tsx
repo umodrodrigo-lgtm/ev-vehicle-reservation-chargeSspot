@@ -25,6 +25,7 @@ import {
   Mail,
   Menu,
   MessageSquareWarning,
+  PhoneCall,
   Settings,
   Star,
   UserRound,
@@ -60,6 +61,7 @@ const NAV: { heading: string; items: Item[] }[] = [
     heading: 'People',
     items: [
       { to: '/users', label: 'Users', icon: Users },
+      { to: '/phone-verifications', label: 'Phone verification', icon: PhoneCall },
       { to: '/reports', label: 'Issue reports', icon: MessageSquareWarning, badge: (d) => d.counts.reports_open },
       { to: '/reviews', label: 'Reviews', icon: Star },
       { to: '/messages', label: 'Messages', icon: Mail, badge: (d) => d.counts.messages_new },

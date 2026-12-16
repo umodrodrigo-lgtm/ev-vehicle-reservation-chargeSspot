@@ -40,6 +40,7 @@ UPDATE users SET no_show_strikes = 0, booking_blocked_until = NULL WHERE id = @i
 SELECT * FROM users
 WHERE (sqlc.narg(role)::text IS NULL OR role = sqlc.narg(role))
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+  AND (sqlc.narg(phone_verified)::bool IS NULL OR (phone_verified_at IS NOT NULL) = sqlc.narg(phone_verified))
   AND (sqlc.narg(search)::text IS NULL
        OR full_name ILIKE '%' || sqlc.narg(search) || '%'
        OR email::text ILIKE '%' || sqlc.narg(search) || '%'
@@ -51,6 +52,7 @@ LIMIT @lim OFFSET @off;
 SELECT count(*) FROM users
 WHERE (sqlc.narg(role)::text IS NULL OR role = sqlc.narg(role))
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+  AND (sqlc.narg(phone_verified)::bool IS NULL OR (phone_verified_at IS NOT NULL) = sqlc.narg(phone_verified))
   AND (sqlc.narg(search)::text IS NULL
        OR full_name ILIKE '%' || sqlc.narg(search) || '%'
        OR email::text ILIKE '%' || sqlc.narg(search) || '%'

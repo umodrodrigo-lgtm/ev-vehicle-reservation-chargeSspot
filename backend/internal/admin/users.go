@@ -22,14 +22,23 @@ func (h *Handler) listUsers(c *gin.Context) {
 	if !ok {
 		return
 	}
+	phone, ok := qOneOf(c, "phone", "verified", "unverified")
+	if !ok {
+		return
+	}
+	var phoneVerified *bool
+	if phone != nil {
+		v := *phone == "verified"
+		phoneVerified = &v
+	}
 	p := httpx.ParsePage(c)
 	ctx := c.Request.Context()
-	rows, err := h.store.ListUsers(ctx, db.ListUsersParams{Role: role, Status: status, Search: q(c, "q"), Lim: p.Limit(), Off: p.Offset()})
+	rows, err := h.store.ListUsers(ctx, db.ListUsersParams{Role: role, Status: status, PhoneVerified: phoneVerified, Search: q(c, "q"), Lim: p.Limit(), Off: p.Offset()})
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	total, err := h.store.CountUsers(ctx, db.CountUsersParams{Role: role, Status: status, Search: q(c, "q")})
+	total, err := h.store.CountUsers(ctx, db.CountUsersParams{Role: role, Status: status, PhoneVerified: phoneVerified, Search: q(c, "q")})
 	if err != nil {
 		httpx.Fail(c, err)
 		return
