@@ -21,3 +21,6 @@ Thumbs.db
 # Local tooling output
 .claude/
 tools/jmeter/results/
+
+# Voice service build output
+voice-service/bin/

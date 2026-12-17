@@ -1,0 +1,16 @@
+; /etc/asterisk/manager.conf for the ChargeSpot voice service (Asterisk 22).
+; AMI listens on localhost only: never open port 5038 in a firewall.
+; Put the real secret on the server only (the same value as AMI_SECRET in voice.env).
+
+[general]
+enabled = yes
+port = 5038
+bindaddr = 127.0.0.1
+
+[chargespot]
+secret = CHANGE_ME
+deny = 0.0.0.0/0.0.0.0
+permit = 127.0.0.1/255.255.255.255
+; Read call events; start (originate) and hang up calls. Nothing else.
+read = call,system
+write = originate,call

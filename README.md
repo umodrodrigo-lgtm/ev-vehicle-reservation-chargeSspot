@@ -22,6 +22,8 @@ sharing one design system.
 ├── web/                  Public website (/) + client app (/app) — Vite, React 18, TS
 ├── admin/                Admin panel — Vite, React 18, TS
 ├── packages/ui/          Shared tokens.css, Tailwind preset, shared components
+├── voice-service/        Go voice service for the Asterisk server: phone-verification calls over AMI
+│                         (+ Asterisk dialplan, systemd unit) — see voice-service/README.md
 ├── tools/jmeter/         JMeter plan to bulk-import stations, chargers and clients from CSV
 ├── deploy/               Release build + Rocky Linux (AWS EC2) installer — see deploy/README.md
 └── design-system/chargespot/  MASTER.md + page overrides (ui-ux-pro-max)
@@ -128,8 +130,10 @@ via `presets: [preset]`. The page at `/design-system` in either app is a live st
 | `TRUSTED_PROXIES` | (none) | proxies whose `X-Forwarded-For` gives the client IP, e.g. `127.0.0.1,::1` behind nginx. Without it, rate limits see the proxy's IP |
 | `COOKIE_SECURE` | true outside `development` | HTTPS-only refresh cookie; `false` only for plain-HTTP testing |
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | (none) | SMTP login, e.g. Amazon SES on port 587 (STARTTLS) |
-| `VOICE_CALLER` | fake | who places phone-verification calls. `fake` makes no call: it logs it (with the code in development) and simulates ringing → answered → completed. The voice service + Asterisk caller comes in Phase 2 |
-| `VOICE_EVENTS_SECRET` | (none) | ≥32 chars. Shared secret the voice service sends in `X-Voice-Secret` to `POST /internal/voice/events`. Empty = endpoint off |
+| `VOICE_CALLER` | fake | who places phone-verification calls. `fake` makes no call: it logs it (with the code in development) and simulates ringing → answered → completed. `http` sends it to the voice service (Asterisk) |
+| `VOICE_SERVICE_URL` | (none) | voice service base URL, e.g. `http://203.0.113.10:8080`. Required with `VOICE_CALLER=http` |
+| `VOICE_SERVICE_SECRET` | (none) | ≥32 chars. Sent to the voice service in `X-Voice-Secret`. Required with `VOICE_CALLER=http`; must differ from `VOICE_EVENTS_SECRET` |
+| `VOICE_EVENTS_SECRET` | (none) | ≥32 chars. Shared secret the voice service sends in `X-Voice-Secret` to `POST /internal/voice/events`. Required with `VOICE_CALLER=http`; empty = endpoint off |
 | `CHARGING_SIM_SPEED` | 1 | 1–600. Speeds up simulated charging for demos (10 = ten times real time). Sessions still end by the booking end time |
 
 ## Demo accounts
@@ -170,9 +174,22 @@ per number. Until verified, client requests to app endpoints get `403 phone_not_
 `/me` and `/auth/phone/*` stay open. Changing the number in the profile clears the verification. Accounts that existed
 before migration 000010 were marked verified.
 
-Phase 1 uses a fake caller: in development the code is printed in the API log (`fake voice call`). Phase 2 replaces it
-with a separate voice service that drives Asterisk (AMI and ARI) over the SIP trunk; it reports call events to
-`POST /internal/voice/events`.
+Who places the call (`VOICE_CALLER`):
+
+- `fake` (development): no call is made; the code is printed in the API log (`fake voice call`) and the call
+  progress is simulated.
+- `http`: the API sends `{verification_id, phone, code}` to the **voice service**
+  ([voice-service/](voice-service/README.md)), a Go program on the Asterisk server. It queues the call (2 at once, the
+  Telnyx channel limit), starts it with AMI `Originate` (the code as the `OTP` channel variable,
+  `ChannelId` = verification id), and maps AMI events (`Newstate`, `Hangup` with its Q.850 cause,
+  `OriginateResponse`) to the statuses above, which it posts to `POST /internal/voice/events`. Asterisk 22 dials
+  out over a Telnyx SIP trunk (PJSIP, G.711 A-law) and the dialplan reads the code from recorded prompts.
+
+```
+browser ─▶ ChargeSpot API ──POST /calls──▶ voice service ──AMI──▶ Asterisk ──SIP/RTP──▶ Telnyx ──▶ mobile
+   ▲            │  ▲                              │
+   └─WebSocket──┘  └──POST /internal/voice/events─┘
+```
 
 ## Database
 

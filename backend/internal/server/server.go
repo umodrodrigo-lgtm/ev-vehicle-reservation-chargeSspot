@@ -139,10 +139,21 @@ func New(d Deps) (*App, error) {
 	}, cfg.CORSOrigins)
 	r.GET("/ws", hub.Handle)
 
-	// Phone verification by voice call. Phase 1: a fake caller stands in for the voice service.
-	fakeCaller := &phoneverify.FakeCaller{Log: slog.Default(), ShowCode: cfg.Env == "development"}
-	phoneSvc := phoneverify.NewService(d.Store, fakeCaller, auditLog, hub, cfg.JWTRefreshSecret)
-	fakeCaller.Report = phoneSvc.HandleEvent
+	// Phone verification by voice call: the voice service on the Asterisk server places the
+	// call (VOICE_CALLER=http), or a fake caller simulates it (development).
+	var caller phoneverify.Caller
+	var fakeCaller *phoneverify.FakeCaller
+	if cfg.VoiceCaller == "http" {
+		caller = phoneverify.NewHTTPCaller(cfg.VoiceServiceURL, cfg.VoiceServiceSecret)
+		slog.Info("phone verification calls go to the voice service", "url", cfg.VoiceServiceURL)
+	} else {
+		fakeCaller = &phoneverify.FakeCaller{Log: slog.Default(), ShowCode: cfg.Env == "development"}
+		caller = fakeCaller
+	}
+	phoneSvc := phoneverify.NewService(d.Store, caller, auditLog, hub, cfg.JWTRefreshSecret)
+	if fakeCaller != nil {
+		fakeCaller.Report = phoneSvc.HandleEvent
+	}
 	phoneH := phoneverify.NewHandler(phoneSvc, middleware.UserID)
 	phoneH.RegisterMe(signedIn, authLimit)
 	if cfg.VoiceEventsSecret != "" {

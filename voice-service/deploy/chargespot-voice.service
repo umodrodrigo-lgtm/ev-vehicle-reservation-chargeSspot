@@ -1,0 +1,31 @@
+[Unit]
+Description=ChargeSpot voice service (phone verification calls through Asterisk AMI)
+After=network-online.target asterisk.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chargespot-voice
+Group=chargespot-voice
+EnvironmentFile=/etc/chargespot-voice/voice.env
+ExecStart=/usr/local/bin/chargespot-voice
+Restart=always
+RestartSec=3
+
+# Hardening: the service only needs the network.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

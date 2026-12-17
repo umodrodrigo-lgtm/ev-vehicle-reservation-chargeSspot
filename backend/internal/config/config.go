@@ -5,6 +5,7 @@ package config
 import (
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -49,8 +50,11 @@ type Config struct {
 	CookieSecure bool
 
 	// VoiceCaller picks who places phone-verification calls: "fake" (logs the call; the code is
-	// shown in the log in development only). The voice service + Asterisk caller arrives in Phase 2.
+	// shown in the log in development only) or "http" (the voice service on the Asterisk server).
 	VoiceCaller string
+	// VoiceServiceURL and VoiceServiceSecret reach the voice service (VOICE_CALLER=http).
+	VoiceServiceURL    string
+	VoiceServiceSecret string
 	// VoiceEventsSecret protects POST /internal/voice/events (call progress from the voice
 	// service). Empty = the endpoint is not mounted.
 	VoiceEventsSecret string
@@ -59,24 +63,26 @@ type Config struct {
 func Load() (*Config, error) {
 	LoadDotEnv()
 	c := &Config{
-		Env:               get("APP_ENV", "development"),
-		Host:              os.Getenv("HOST"),
-		Port:              get("PORT", "4000"),
-		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		JWTAccessSecret:   os.Getenv("JWT_ACCESS_SECRET"),
-		JWTRefreshSecret:  os.Getenv("JWT_REFRESH_SECRET"),
-		CORSOrigins:       split(get("CORS_ORIGINS", "http://localhost:5173,http://localhost:5174")),
-		Timezone:          get("DISPLAY_TIMEZONE", "Asia/Colombo"),
-		WebBaseURL:        strings.TrimRight(get("WEB_BASE_URL", "http://localhost:5173"), "/"),
-		AdminBaseURL:      strings.TrimRight(get("ADMIN_BASE_URL", "http://localhost:5174"), "/"),
-		SMTPHost:          get("SMTP_HOST", "localhost"),
-		SMTPPort:          get("SMTP_PORT", "1025"),
-		SMTPFrom:          get("SMTP_FROM", "ChargeSpot <no-reply@chargespot.local>"),
-		SMTPUser:          os.Getenv("SMTP_USERNAME"),
-		SMTPPass:          os.Getenv("SMTP_PASSWORD"),
-		TrustedProxies:    split(os.Getenv("TRUSTED_PROXIES")),
-		VoiceCaller:       get("VOICE_CALLER", "fake"),
-		VoiceEventsSecret: os.Getenv("VOICE_EVENTS_SECRET"),
+		Env:                get("APP_ENV", "development"),
+		Host:               os.Getenv("HOST"),
+		Port:               get("PORT", "4000"),
+		DatabaseURL:        os.Getenv("DATABASE_URL"),
+		JWTAccessSecret:    os.Getenv("JWT_ACCESS_SECRET"),
+		JWTRefreshSecret:   os.Getenv("JWT_REFRESH_SECRET"),
+		CORSOrigins:        split(get("CORS_ORIGINS", "http://localhost:5173,http://localhost:5174")),
+		Timezone:           get("DISPLAY_TIMEZONE", "Asia/Colombo"),
+		WebBaseURL:         strings.TrimRight(get("WEB_BASE_URL", "http://localhost:5173"), "/"),
+		AdminBaseURL:       strings.TrimRight(get("ADMIN_BASE_URL", "http://localhost:5174"), "/"),
+		SMTPHost:           get("SMTP_HOST", "localhost"),
+		SMTPPort:           get("SMTP_PORT", "1025"),
+		SMTPFrom:           get("SMTP_FROM", "ChargeSpot <no-reply@chargespot.local>"),
+		SMTPUser:           os.Getenv("SMTP_USERNAME"),
+		SMTPPass:           os.Getenv("SMTP_PASSWORD"),
+		TrustedProxies:     split(os.Getenv("TRUSTED_PROXIES")),
+		VoiceCaller:        get("VOICE_CALLER", "fake"),
+		VoiceEventsSecret:  os.Getenv("VOICE_EVENTS_SECRET"),
+		VoiceServiceURL:    strings.TrimRight(os.Getenv("VOICE_SERVICE_URL"), "/"),
+		VoiceServiceSecret: os.Getenv("VOICE_SERVICE_SECRET"),
 	}
 
 	var err error
@@ -101,8 +107,24 @@ func Load() (*Config, error) {
 	if c.CookieSecure, err = strconv.ParseBool(get("COOKIE_SECURE", strconv.FormatBool(c.Env != "development"))); err != nil {
 		return nil, fmt.Errorf("COOKIE_SECURE must be true or false")
 	}
-	if c.VoiceCaller != "fake" {
-		return nil, fmt.Errorf("VOICE_CALLER must be \"fake\" (the voice service caller comes in Phase 2)")
+	switch c.VoiceCaller {
+	case "fake":
+	case "http":
+		u, err := url.Parse(c.VoiceServiceURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return nil, fmt.Errorf("VOICE_SERVICE_URL must be the voice service base URL, e.g. http://203.0.113.10:8080")
+		}
+		if len(c.VoiceServiceSecret) < 32 {
+			return nil, fmt.Errorf("VOICE_SERVICE_SECRET must be at least 32 characters")
+		}
+		if c.VoiceEventsSecret == "" {
+			return nil, fmt.Errorf("VOICE_EVENTS_SECRET is required with VOICE_CALLER=http (the voice service reports call progress with it)")
+		}
+		if c.VoiceServiceSecret == c.VoiceEventsSecret {
+			return nil, fmt.Errorf("VOICE_SERVICE_SECRET and VOICE_EVENTS_SECRET must be different")
+		}
+	default:
+		return nil, fmt.Errorf("VOICE_CALLER must be \"fake\" or \"http\"")
 	}
 	if c.VoiceEventsSecret != "" && len(c.VoiceEventsSecret) < 32 {
 		return nil, fmt.Errorf("VOICE_EVENTS_SECRET must be at least 32 characters")
