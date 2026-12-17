@@ -775,8 +775,8 @@ const adminDashboardCounts = `-- name: AdminDashboardCounts :one
 SELECT
   (SELECT count(*) FROM stations)::int                                                   AS stations_total,
   (SELECT count(*) FROM stations WHERE status = 'active')::int                           AS stations_active,
-  (SELECT count(*) FROM users WHERE role = 'client')::int                                AS users_total,
-  (SELECT count(*) FROM users WHERE role = 'client' AND created_at > now() - interval '7 days')::int AS users_new_7d,
+  (SELECT count(*) FROM users WHERE role = 'client' AND deleted_at IS NULL)::int                                AS users_total,
+  (SELECT count(*) FROM users WHERE role = 'client' AND deleted_at IS NULL AND created_at > now() - interval '7 days')::int AS users_new_7d,
   (SELECT count(*) FROM charging_sessions WHERE status = 'active')::int                  AS sessions_active,
   (SELECT count(*) FROM issue_reports WHERE status IN ('open', 'in_progress'))::int      AS reports_open,
   (SELECT count(*) FROM vehicle_requests WHERE status = 'pending')::int                  AS vehicle_requests_pending,

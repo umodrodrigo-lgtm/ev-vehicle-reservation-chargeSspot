@@ -11,9 +11,69 @@ import (
 	"github.com/google/uuid"
 )
 
+const anonymizeUser = `-- name: AnonymizeUser :one
+UPDATE users SET
+  full_name = 'Deleted user',
+  email = $1,
+  phone = NULL,
+  phone_verified_at = NULL,
+  password_hash = $2,
+  status = 'blocked',
+  no_show_strikes = 0,
+  booking_blocked_until = NULL,
+  notify_email = false,
+  notify_in_app = false,
+  deleted_at = now()
+WHERE id = $3 AND deleted_at IS NULL
+RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at
+`
+
+type AnonymizeUserParams struct {
+	Email        string    `json:"email"`
+	PasswordHash string    `json:"password_hash"`
+	ID           uuid.UUID `json:"id"`
+}
+
+// For accounts with booking history: wipe the personal data and lock the account for good.
+func (q *Queries) AnonymizeUser(ctx context.Context, arg AnonymizeUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, anonymizeUser, arg.Email, arg.PasswordHash, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.FullName,
+		&i.Email,
+		&i.Phone,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Status,
+		&i.NoShowStrikes,
+		&i.BookingBlockedUntil,
+		&i.NotifyEmail,
+		&i.NotifyInApp,
+		&i.LastLoginAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const countAllUserReservations = `-- name: CountAllUserReservations :one
+SELECT count(*) FROM reservations WHERE user_id = $1
+`
+
+func (q *Queries) CountAllUserReservations(ctx context.Context, id uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countAllUserReservations, id)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countUsers = `-- name: CountUsers :one
 SELECT count(*) FROM users
-WHERE ($1::text IS NULL OR role = $1)
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR role = $1)
   AND ($2::text IS NULL OR status = $2)
   AND ($3::bool IS NULL OR (phone_verified_at IS NOT NULL) = $3)
   AND ($4::text IS NULL
@@ -44,7 +104,7 @@ func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, 
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (full_name, email, phone, password_hash, role)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
+RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at
 `
 
 type CreateUserParams struct {
@@ -80,12 +140,46 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
 
+const deleteUser = `-- name: DeleteUser :execrows
+DELETE FROM users WHERE id = $1::uuid AND NOT EXISTS (SELECT 1 FROM reservations WHERE user_id = $1::uuid)
+`
+
+// Removes the account; refresh tokens, cars, favourites, reviews, notifications, reports and
+// phone verifications go with it (ON DELETE CASCADE). Only for accounts without bookings.
+func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteUserPersonalData = `-- name: DeleteUserPersonalData :exec
+WITH t AS (DELETE FROM refresh_tokens WHERE user_id = $1::uuid),
+     p AS (DELETE FROM password_reset_tokens WHERE user_id = $1::uuid),
+     f AS (DELETE FROM favorites WHERE user_id = $1::uuid),
+     r AS (DELETE FROM reviews WHERE user_id = $1::uuid),
+     n AS (DELETE FROM notifications WHERE user_id = $1::uuid),
+     v AS (DELETE FROM phone_verifications WHERE user_id = $1::uuid),
+     c AS (UPDATE user_vehicles SET plate_no = NULL, nickname = NULL, is_default = false,
+                  deleted_at = coalesce(deleted_at, now()) WHERE user_id = $1::uuid)
+DELETE FROM vehicle_requests WHERE user_id = $1::uuid
+`
+
+// The parts of an anonymised account that are personal and not needed for booking records
+// (its cars stay, without plate or nickname, because past bookings point at them).
+func (q *Queries) DeleteUserPersonalData(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserPersonalData, id)
+	return err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users WHERE email = $1::citext
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at FROM users WHERE email = $1::citext
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -107,12 +201,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users WHERE id = $1
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -134,12 +229,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
 
 const getUserByPhone = `-- name: GetUserByPhone :one
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users WHERE phone = $1
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at FROM users WHERE phone = $1
 `
 
 func (q *Queries) GetUserByPhone(ctx context.Context, phone *string) (User, error) {
@@ -161,13 +257,15 @@ func (q *Queries) GetUserByPhone(ctx context.Context, phone *string) (User, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users
-WHERE ($1::text IS NULL OR role = $1)
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at FROM users
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR role = $1)
   AND ($2::text IS NULL OR status = $2)
   AND ($3::bool IS NULL OR (phone_verified_at IS NOT NULL) = $3)
   AND ($4::text IS NULL
@@ -219,6 +317,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, e
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.PhoneVerifiedAt,
+			&i.DeletedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -231,7 +330,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, e
 }
 
 const resetUserStrikes = `-- name: ResetUserStrikes :one
-UPDATE users SET no_show_strikes = 0, booking_blocked_until = NULL WHERE id = $1 RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
+UPDATE users SET no_show_strikes = 0, booking_blocked_until = NULL WHERE id = $1 RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at
 `
 
 func (q *Queries) ResetUserStrikes(ctx context.Context, id uuid.UUID) (User, error) {
@@ -253,12 +352,13 @@ func (q *Queries) ResetUserStrikes(ctx context.Context, id uuid.UUID) (User, err
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
 
 const setUserStatus = `-- name: SetUserStatus :one
-UPDATE users SET status = $1 WHERE id = $2 RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
+UPDATE users SET status = $1 WHERE id = $2 RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at
 `
 
 type SetUserStatusParams struct {
@@ -285,6 +385,7 @@ func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (U
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
@@ -322,7 +423,7 @@ UPDATE users SET
   notify_email  = COALESCE($3, notify_email),
   notify_in_app = COALESCE($4, notify_in_app)
 WHERE id = $5
-RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
+RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at
 `
 
 type UpdateUserProfileParams struct {
@@ -358,6 +459,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }

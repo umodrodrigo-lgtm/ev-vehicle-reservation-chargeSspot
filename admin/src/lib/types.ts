@@ -10,6 +10,8 @@ export interface User {
   phone: string | null;
   /** Null until the mobile number is verified by a voice call. */
   phone_verified_at: string | null;
+  /** Set when an admin deleted the account but it was kept (anonymised) for its booking history. */
+  deleted_at?: string | null;
   role: Role;
   status: 'active' | 'blocked';
   no_show_strikes: number;

@@ -174,3 +174,79 @@ func (h *Handler) cancelUpcoming(c *gin.Context, userID uuid.UUID) int {
 	}
 	return n
 }
+
+// deleteUser deletes an account. An account without bookings is removed with everything tied to
+// it. One with booking history is anonymised instead, because bookings, charging sessions and
+// charger records must keep pointing at it: name, email, phone and password are wiped, sign-in is
+// locked, upcoming bookings are cancelled, personal extras (reviews, favourites, notifications,
+// sessions, phone verifications) are removed, and it no longer appears in the user list.
+func (h *Handler) deleteUser(c *gin.Context) {
+	id, ok := httpx.ParamUUID(c, "id", "User")
+	if !ok {
+		return
+	}
+	if id == h.userID(c) {
+		httpx.Fail(c, httpx.Conflict("self_delete", "You can’t delete your own account."))
+		return
+	}
+	ctx := c.Request.Context()
+	u, err := h.store.GetUserByID(ctx, id)
+	if err != nil || u.DeletedAt != nil {
+		if err == nil || db.IsNotFound(err) {
+			httpx.Fail(c, httpx.NotFound("User"))
+			return
+		}
+		httpx.Fail(c, err)
+		return
+	}
+	if u.Role == "admin" && u.Status == "active" {
+		role, status := "admin", "active"
+		admins, err := h.store.CountUsers(ctx, db.CountUsersParams{Role: &role, Status: &status})
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if admins <= 1 {
+			httpx.Fail(c, httpx.Conflict("last_admin", "This is the only active admin account. Add another admin first."))
+			return
+		}
+	}
+	bookings, err := h.store.CountAllUserReservations(ctx, id)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+
+	if bookings == 0 {
+		n, err := h.store.DeleteUser(ctx, id)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if n == 1 {
+			h.log(c, "user.delete", "user", id, map[string]any{"mode": "deleted", "role": u.Role})
+			c.JSON(http.StatusOK, gin.H{"mode": "deleted", "bookings": 0, "cancelled_bookings": 0})
+			return
+		}
+		// A booking was made in the meantime: anonymise instead.
+	}
+
+	cancelled := h.cancelUpcoming(c, id)
+	err = h.store.ExecTx(ctx, func(q *db.Queries) error {
+		if _, err := q.AnonymizeUser(ctx, db.AnonymizeUserParams{
+			ID:    id,
+			Email: "deleted-" + id.String() + "@deleted.invalid",
+			// Not a valid password hash, so no password can ever match it.
+			PasswordHash: "!deleted",
+		}); err != nil {
+			return err
+		}
+		return q.DeleteUserPersonalData(ctx, id)
+	})
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	h.log(c, "user.delete", "user", id, map[string]any{"mode": "anonymized", "role": u.Role, "bookings": bookings, "cancelled_bookings": cancelled})
+	c.JSON(http.StatusOK, gin.H{"mode": "anonymized", "bookings": bookings, "cancelled_bookings": cancelled})
+}

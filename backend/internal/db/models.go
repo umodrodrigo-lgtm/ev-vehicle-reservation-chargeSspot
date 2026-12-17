@@ -257,6 +257,7 @@ type User struct {
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 	PhoneVerifiedAt     *time.Time `json:"phone_verified_at"`
+	DeletedAt           *time.Time `json:"deleted_at"`
 }
 
 type UserVehicle struct {

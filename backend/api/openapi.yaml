@@ -940,6 +940,29 @@ paths:
                 clear_strikes: { type: boolean }
                 reason: { type: string, maxLength: 300 }
       responses: { '200': { $ref: '#/components/responses/AdminObject' }, '422': { $ref: '#/components/responses/Error' } }
+    delete:
+      tags: [Admin · Users]
+      summary: Delete a user (audited)
+      description: >-
+        Without bookings the account is removed with everything tied to it (cars, favourites, reviews,
+        notifications, phone verifications). With booking history it is anonymised instead, so bookings and
+        charging records keep their owner: name, email, phone, password and car plates are erased, sign-in is
+        locked for good, upcoming bookings are cancelled, and it no longer appears in the user list
+        (`deleted_at` is set). You can't delete yourself or the last active admin.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mode: { type: string, enum: [deleted, anonymized] }
+                  bookings: { type: integer }
+                  cancelled_bookings: { type: integer }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /admin/catalog/variants:
     get:
       tags: [Admin · Catalog]
@@ -1202,6 +1225,7 @@ components:
         email: { type: string, format: email }
         phone: { type: string, nullable: true }
         phone_verified_at: { type: string, format: date-time, nullable: true, description: 'Null until the mobile is verified. Client accounts get 403 phone_not_verified on app endpoints until then.' }
+        deleted_at: { type: string, format: date-time, nullable: true, description: 'Set on accounts an admin deleted that were kept (anonymised) for their booking history.' }
         role: { type: string, enum: [client, admin] }
         status: { type: string, enum: [active, blocked] }
         no_show_strikes: { type: integer }

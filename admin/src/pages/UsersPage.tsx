@@ -1,8 +1,8 @@
 import { Button, Input, NativeSelect } from '@chargespot/ui';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Ban, CalendarClock, RotateCcw, ShieldCheck, UserCheck } from 'lucide-react';
+import { ArrowLeft, Ban, CalendarClock, RotateCcw, ShieldCheck, Trash2, UserCheck, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   BookingBadge,
@@ -33,7 +33,8 @@ function UserPills({ u, showVerified = false }: { u: User; showVerified?: boolea
   return (
     <div className="flex flex-wrap gap-1">
       {u.role === 'admin' ? <Pill icon={ShieldCheck} label="Admin" className={tone.info} /> : null}
-      {u.status === 'blocked' ? <Pill icon={Ban} label="Blocked" className={tone.bad} /> : null}
+      {u.deleted_at ? <Pill icon={UserX} label="Deleted" className={tone.bad} /> : null}
+      {u.status === 'blocked' && !u.deleted_at ? <Pill icon={Ban} label="Blocked" className={tone.bad} /> : null}
       {blockedBooking ? <Pill label="Booking paused" className={tone.warn} /> : null}
       {u.no_show_strikes ? <Pill label={`${u.no_show_strikes} strike${u.no_show_strikes > 1 ? 's' : ''}`} className={tone.warn} /> : null}
       <PhoneVerifiedPill u={u} showVerified={showVerified} />
@@ -139,7 +140,24 @@ export function UserDetailPage() {
     queryFn: async () => (await api.get<Paged<PhoneVerificationRow>>('/admin/phone-verifications', { params: { user_id: id, page_size: 5 } })).data,
   });
   usePageTitle(q.data?.user.full_name ?? 'User');
-  const [dialog, setDialog] = useState<'block' | 'unblock' | 'strikes' | null>(null);
+  const [dialog, setDialog] = useState<'block' | 'unblock' | 'strikes' | 'delete' | null>(null);
+  const navigate = useNavigate();
+  const remove = useMutation({
+    mutationFn: async () =>
+      (await api.delete<{ mode: 'deleted' | 'anonymized'; bookings: number; cancelled_bookings: number }>(`/admin/users/${id}`)).data,
+    onSuccess: (r) => {
+      for (const key of ['users', 'bookings', 'phone-verifications', 'dashboard']) qc.invalidateQueries({ queryKey: [key] });
+      qc.removeQueries({ queryKey: ['user', id] });
+      toast.success(
+        r.mode === 'deleted'
+          ? 'User deleted'
+          : `User deleted. Personal details removed; ${r.bookings} booking${r.bookings === 1 ? '' : 's'} kept for station records` +
+              (r.cancelled_bookings ? ` (${r.cancelled_bookings} upcoming cancelled)` : '') + '.',
+      );
+      navigate('/users');
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
   const patch = useMutation({
     mutationFn: async (body: { status?: string; clear_strikes?: boolean; reason?: string }) => (await api.patch<UserDetail>(`/admin/users/${id}`, body)).data,
     onSuccess: (d) => {
@@ -162,6 +180,7 @@ export function UserDetailPage() {
   if (q.isError || !q.data) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   const { user: u, stats, vehicles } = q.data;
   const isMe = me?.id === u.id;
+  const deleted = !!u.deleted_at;
   const paused = u.booking_blocked_until && new Date(u.booking_blocked_until) > new Date();
 
   return (
@@ -178,6 +197,7 @@ export function UserDetailPage() {
           </>
         }
         actions={
+          deleted ? null : (
           <>
             {u.no_show_strikes || paused ? (
               <Button variant="outline" onClick={() => setDialog('strikes')}>
@@ -193,10 +213,19 @@ export function UserDetailPage() {
                 <UserCheck aria-hidden="true" /> Unblock
               </Button>
             )}
+            <Button variant="outline" className="text-destructive" disabled={isMe} onClick={() => setDialog('delete')} title={isMe ? 'You can’t delete yourself' : undefined}>
+              <Trash2 aria-hidden="true" /> Delete
+            </Button>
           </>
+          )
         }
       />
       <UserPills u={u} showVerified />
+      {deleted ? (
+        <p className="text-sm text-muted-foreground">
+          Deleted {formatDateTime(u.deleted_at!)}. Personal details were removed; the account is kept only because bookings point at it.
+        </p>
+      ) : null}
       {u.role !== 'admin' && u.phone_verified_at ? (
         <p className="text-sm text-muted-foreground">Mobile number verified {formatDateTime(u.phone_verified_at)}.</p>
       ) : null}
@@ -311,6 +340,20 @@ export function UserDetailPage() {
         confirmLabel="Unblock"
         pending={patch.isPending}
         onConfirm={() => run({ status: 'active' }, 'Account unblocked')}
+      />
+      <ConfirmDialog
+        open={dialog === 'delete'}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title={`Delete ${u.full_name}?`}
+        description={
+          stats.bookings === 0
+            ? 'The account is removed for good, with its cars, favourites, reviews, notifications and phone verifications. This can’t be undone.'
+            : `They have ${stats.bookings} booking${stats.bookings === 1 ? '' : 's'}, which stay for station and charging records. Their name, email, phone, password and car plates are erased, they can’t sign in again, and upcoming bookings are cancelled. This can’t be undone.`
+        }
+        confirmLabel="Delete user"
+        destructive
+        pending={remove.isPending}
+        onConfirm={() => remove.mutate()}
       />
       <ConfirmDialog
         open={dialog === 'strikes'}

@@ -93,8 +93,8 @@ WHERE (sqlc.narg(user_id)::uuid IS NULL OR pv.user_id = sqlc.narg(user_id))
 
 -- name: AdminPhoneVerificationSummary :one
 SELECT
-  (SELECT count(*) FROM users WHERE role = 'client' AND phone_verified_at IS NULL)::int AS unverified_clients,
-  (SELECT count(*) FROM users WHERE role = 'client' AND phone_verified_at IS NOT NULL)::int AS verified_clients,
+  (SELECT count(*) FROM users WHERE role = 'client' AND deleted_at IS NULL AND phone_verified_at IS NULL)::int AS unverified_clients,
+  (SELECT count(*) FROM users WHERE role = 'client' AND deleted_at IS NULL AND phone_verified_at IS NOT NULL)::int AS verified_clients,
   (SELECT count(*) FROM phone_verifications WHERE verified_at >= @since)::int AS verified_since,
   (SELECT count(*) FROM phone_verifications WHERE created_at >= @since)::int AS calls_since,
   (SELECT count(*) FROM phone_verifications WHERE created_at >= @since

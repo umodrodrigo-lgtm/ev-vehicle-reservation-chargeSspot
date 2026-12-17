@@ -135,8 +135,8 @@ func (q *Queries) AdminListPhoneVerifications(ctx context.Context, arg AdminList
 
 const adminPhoneVerificationSummary = `-- name: AdminPhoneVerificationSummary :one
 SELECT
-  (SELECT count(*) FROM users WHERE role = 'client' AND phone_verified_at IS NULL)::int AS unverified_clients,
-  (SELECT count(*) FROM users WHERE role = 'client' AND phone_verified_at IS NOT NULL)::int AS verified_clients,
+  (SELECT count(*) FROM users WHERE role = 'client' AND deleted_at IS NULL AND phone_verified_at IS NULL)::int AS unverified_clients,
+  (SELECT count(*) FROM users WHERE role = 'client' AND deleted_at IS NULL AND phone_verified_at IS NOT NULL)::int AS verified_clients,
   (SELECT count(*) FROM phone_verifications WHERE verified_at >= $1)::int AS verified_since,
   (SELECT count(*) FROM phone_verifications WHERE created_at >= $1)::int AS calls_since,
   (SELECT count(*) FROM phone_verifications WHERE created_at >= $1
@@ -399,7 +399,7 @@ func (q *Queries) MarkPhoneVerificationVerified(ctx context.Context, id uuid.UUI
 const setUserPhoneVerified = `-- name: SetUserPhoneVerified :one
 UPDATE users SET phone_verified_at = now()
 WHERE id = $1 AND phone = $2
-RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
+RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at
 `
 
 type SetUserPhoneVerifiedParams struct {
@@ -427,6 +427,7 @@ func (q *Queries) SetUserPhoneVerified(ctx context.Context, arg SetUserPhoneVeri
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }

@@ -19,7 +19,7 @@ UPDATE users SET
                                THEN now() + make_interval(days => $2::int)
                                ELSE booking_blocked_until END
 WHERE id = $3
-RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at
+RETURNING id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at
 `
 
 type AddNoShowStrikeParams struct {
@@ -48,6 +48,7 @@ func (q *Queries) AddNoShowStrike(ctx context.Context, arg AddNoShowStrikeParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
@@ -750,7 +751,7 @@ func (q *Queries) LockCharger(ctx context.Context, id uuid.UUID) (uuid.UUID, err
 }
 
 const lockUser = `-- name: LockUser :one
-SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at FROM users WHERE id = $1 FOR UPDATE
+SELECT id, full_name, email, phone, password_hash, role, status, no_show_strikes, booking_blocked_until, notify_email, notify_in_app, last_login_at, created_at, updated_at, phone_verified_at, deleted_at FROM users WHERE id = $1 FOR UPDATE
 `
 
 // Serializes a user's own bookings (overlap + active-count limits).
@@ -773,6 +774,7 @@ func (q *Queries) LockUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PhoneVerifiedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }

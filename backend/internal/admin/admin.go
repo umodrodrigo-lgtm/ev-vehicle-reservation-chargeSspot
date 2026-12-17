@@ -83,6 +83,7 @@ func (h *Handler) Register(rg *gin.RouterGroup) {
 	rg.GET("/users", h.listUsers)
 	rg.GET("/users/:id", h.getUser)
 	rg.PATCH("/users/:id", h.updateUser)
+	rg.DELETE("/users/:id", h.deleteUser)
 	rg.GET("/phone-verifications", h.listPhoneVerifications)
 	rg.GET("/phone-verifications/summary", h.phoneVerificationSummary)
 

@@ -12,11 +12,13 @@ import (
 
 // Public is the user representation returned by the API (never includes the password hash).
 type Public struct {
-	ID                  uuid.UUID  `json:"id"`
-	FullName            string     `json:"full_name"`
-	Email               string     `json:"email"`
-	Phone               *string    `json:"phone"`
-	PhoneVerifiedAt     *time.Time `json:"phone_verified_at"`
+	ID              uuid.UUID  `json:"id"`
+	FullName        string     `json:"full_name"`
+	Email           string     `json:"email"`
+	Phone           *string    `json:"phone"`
+	PhoneVerifiedAt *time.Time `json:"phone_verified_at"`
+	// DeletedAt is set on accounts an admin deleted that were kept (anonymised) for booking records.
+	DeletedAt           *time.Time `json:"deleted_at,omitempty"`
 	Role                string     `json:"role"`
 	Status              string     `json:"status"`
 	NoShowStrikes       int32      `json:"no_show_strikes"`
@@ -34,6 +36,7 @@ func ToPublic(u db.User) Public {
 		Email:               u.Email,
 		Phone:               u.Phone,
 		PhoneVerifiedAt:     u.PhoneVerifiedAt,
+		DeletedAt:           u.DeletedAt,
 		Role:                u.Role,
 		Status:              u.Status,
 		NoShowStrikes:       u.NoShowStrikes,
