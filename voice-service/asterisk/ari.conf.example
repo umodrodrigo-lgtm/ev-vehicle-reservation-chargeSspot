@@ -1,0 +1,15 @@
+; /etc/asterisk/ari.conf for the ChargeSpot voice service (Asterisk 22), CALL_CONTROL=ari.
+; Put the real password on the server only (the same value as ARI_PASSWORD in voice.env).
+; Generate one with: openssl rand -hex 24
+
+[general]
+enabled = yes
+pretty = no
+; No browser may call ARI.
+allowed_origins =
+
+[chargespot]
+type = user
+read_only = no
+password = CHANGE_ME
+password_format = plain

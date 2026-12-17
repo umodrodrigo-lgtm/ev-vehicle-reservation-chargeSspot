@@ -1,0 +1,7 @@
+; /etc/asterisk/http.conf: Asterisk's built-in HTTP server, which carries ARI (CALL_CONTROL=ari).
+; Localhost only: never open port 8088 in a firewall. The voice service runs on the same server.
+
+[general]
+enabled = yes
+bindaddr = 127.0.0.1
+bindport = 8088

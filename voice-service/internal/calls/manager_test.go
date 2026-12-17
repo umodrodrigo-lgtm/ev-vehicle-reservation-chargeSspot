@@ -65,19 +65,21 @@ func (f *fakeReporter) next(t *testing.T) Report {
 	}
 }
 
-func setup(t *testing.T, cfg Config) (*Manager, *fakeAMI, *fakeReporter) {
+func setup(t *testing.T, cfg Config) (*Manager, *AMIDialer, *fakeAMI, *fakeReporter) {
 	t.Helper()
 	if cfg.MaxConcurrent == 0 {
-		cfg = Config{Endpoint: "telnyx", Context: "chargespot-otp", MaxConcurrent: 2, QueueSize: 5,
-			RingTimeout: 30 * time.Second, QueueTimeout: time.Minute, MaxCallTime: time.Minute, RememberFor: time.Hour}
+		cfg = Config{MaxConcurrent: 2, QueueSize: 5,
+			QueueTimeout: time.Minute, MaxCallTime: time.Minute, RememberFor: time.Hour}
 	}
 	a := &fakeAMI{connected: true}
 	rep := &fakeReporter{ch: make(chan Report, 16)}
-	m := NewManager(cfg, a, rep, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	d := &AMIDialer{AMI: a, Endpoint: "telnyx", Context: "chargespot-otp", RingTimeout: 30 * time.Second}
+	m := NewManager(cfg, d, rep, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	d.Events = m
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	go m.Run(ctx)
-	return m, a, rep
+	return m, d, a, rep
 }
 
 func req(id string) Request { return Request{VerificationID: id, Phone: "+94712777453", Code: "5731"} }
@@ -94,7 +96,7 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 }
 
 func TestAnsweredCall(t *testing.T) {
-	m, a, rep := setup(t, Config{})
+	m, d, a, rep := setup(t, Config{})
 	if err := m.Submit(req(vid)); err != nil {
 		t.Fatal(err)
 	}
@@ -116,12 +118,12 @@ func TestAnsweredCall(t *testing.T) {
 	}
 
 	ch := "PJSIP/telnyx-00000007"
-	m.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": vid, "Channel": ch, "ChannelStateDesc": "Ringing"})
-	m.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": vid, "Channel": ch, "ChannelStateDesc": "Ringing"})
-	m.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": vid, "Channel": ch, "ChannelStateDesc": "Up"})
-	m.HandleEvent(ami.Message{"Event": "OriginateResponse", "ActionID": vid, "Response": "Success", "Reason": "4"})
-	m.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": vid, "Channel": ch, "Cause": "16"})
-	m.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": vid, "Channel": ch, "Cause": "16"}) // ignored
+	d.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": vid, "Channel": ch, "ChannelStateDesc": "Ringing"})
+	d.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": vid, "Channel": ch, "ChannelStateDesc": "Ringing"})
+	d.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": vid, "Channel": ch, "ChannelStateDesc": "Up"})
+	d.HandleEvent(ami.Message{"Event": "OriginateResponse", "ActionID": vid, "Response": "Success", "Reason": "4"})
+	d.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": vid, "Channel": ch, "Cause": "16"})
+	d.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": vid, "Channel": ch, "Cause": "16"}) // ignored
 
 	for _, want := range []Report{
 		{VerificationID: vid, Status: StatusRinging, CallID: ch},
@@ -141,7 +143,7 @@ func TestAnsweredCall(t *testing.T) {
 }
 
 func TestBusyAndNoAnswer(t *testing.T) {
-	m, a, rep := setup(t, Config{})
+	m, d, a, rep := setup(t, Config{})
 	busy, missed := vid, "00000000-0000-4000-8000-000000000002"
 	for _, id := range []string{busy, missed} {
 		if err := m.Submit(req(id)); err != nil {
@@ -149,9 +151,9 @@ func TestBusyAndNoAnswer(t *testing.T) {
 		}
 	}
 	waitFor(t, "two originates", func() bool { return a.originates() == 2 })
-	m.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": busy, "Cause": "17"})
-	m.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": missed, "ChannelStateDesc": "Ringing"})
-	m.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": missed, "Cause": "19"})
+	d.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": busy, "Cause": "17"})
+	d.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": missed, "ChannelStateDesc": "Ringing"})
+	d.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": missed, "Cause": "19"})
 
 	got := map[string][]string{}
 	for range 3 {
@@ -167,17 +169,17 @@ func TestBusyAndNoAnswer(t *testing.T) {
 }
 
 func TestOriginateFailureWithoutHangup(t *testing.T) {
-	m, a, rep := setup(t, Config{})
+	m, d, a, rep := setup(t, Config{})
 	_ = m.Submit(req(vid))
 	waitFor(t, "originate", func() bool { return a.originates() == 1 })
-	m.HandleEvent(ami.Message{"Event": "OriginateResponse", "ActionID": vid, "Response": "Failure", "Reason": "0", "Uniqueid": "<null>"})
+	d.HandleEvent(ami.Message{"Event": "OriginateResponse", "ActionID": vid, "Response": "Failure", "Reason": "0", "Uniqueid": "<null>"})
 	if r := rep.next(t); r.Status != StatusFailed || r.HangupCause != "ORIGINATE_FAILED" {
 		t.Fatalf("got %+v", r)
 	}
 }
 
 func TestOriginateRefused(t *testing.T) {
-	m, a, rep := setup(t, Config{})
+	m, _, a, rep := setup(t, Config{})
 	a.refuse = true
 	_ = m.Submit(req(vid))
 	if r := rep.next(t); r.Status != StatusFailed || r.HangupCause != "ORIGINATE_ERROR" {
@@ -186,7 +188,7 @@ func TestOriginateRefused(t *testing.T) {
 }
 
 func TestSubmitRules(t *testing.T) {
-	m, a, _ := setup(t, Config{})
+	m, _, a, _ := setup(t, Config{})
 	bad := []Request{
 		{VerificationID: "not-a-uuid", Phone: "+94712777453", Code: "1234"},
 		{VerificationID: vid, Phone: "+94112345678", Code: "1234"},  // landline
@@ -213,9 +215,9 @@ func TestSubmitRules(t *testing.T) {
 }
 
 func TestConcurrencyLimitAndQueue(t *testing.T) {
-	cfg := Config{Endpoint: "telnyx", Context: "chargespot-otp", MaxConcurrent: 1, QueueSize: 1,
-		RingTimeout: 30 * time.Second, QueueTimeout: time.Minute, MaxCallTime: time.Minute, RememberFor: time.Hour}
-	m, a, rep := setup(t, cfg)
+	cfg := Config{MaxConcurrent: 1, QueueSize: 1,
+		QueueTimeout: time.Minute, MaxCallTime: time.Minute, RememberFor: time.Hour}
+	m, d, a, rep := setup(t, cfg)
 	first, second, third := vid, "00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003"
 	_ = m.Submit(req(first))
 	waitFor(t, "first call placed", func() bool { return a.originates() == 1 })
@@ -229,18 +231,18 @@ func TestConcurrencyLimitAndQueue(t *testing.T) {
 	if a.originates() != 1 {
 		t.Fatal("second call placed while the first was still active")
 	}
-	m.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": first, "Cause": "17"})
+	d.HandleEvent(ami.Message{"Event": "Hangup", "Uniqueid": first, "Cause": "17"})
 	rep.next(t)
 	waitFor(t, "second call placed", func() bool { return a.originates() == 2 })
 }
 
 func TestCallWithoutHangupIsClosed(t *testing.T) {
-	cfg := Config{Endpoint: "telnyx", Context: "chargespot-otp", MaxConcurrent: 1, QueueSize: 1,
-		RingTimeout: 30 * time.Second, QueueTimeout: time.Minute, MaxCallTime: 100 * time.Millisecond, RememberFor: time.Hour}
-	m, a, rep := setup(t, cfg)
+	cfg := Config{MaxConcurrent: 1, QueueSize: 1,
+		QueueTimeout: time.Minute, MaxCallTime: 100 * time.Millisecond, RememberFor: time.Hour}
+	m, d, a, rep := setup(t, cfg)
 	_ = m.Submit(req(vid))
 	waitFor(t, "originate", func() bool { return a.originates() == 1 })
-	m.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": vid, "Channel": "PJSIP/telnyx-1", "ChannelStateDesc": "Up"})
+	d.HandleEvent(ami.Message{"Event": "Newstate", "Uniqueid": vid, "Channel": "PJSIP/telnyx-1", "ChannelStateDesc": "Up"})
 	rep.next(t) // answered
 	r := rep.next(t)
 	if r.Status != StatusCompleted || r.HangupCause != "MAX_CALL_TIME" {

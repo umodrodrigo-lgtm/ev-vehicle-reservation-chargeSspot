@@ -22,7 +22,7 @@ sharing one design system.
 ├── web/                  Public website (/) + client app (/app) — Vite, React 18, TS
 ├── admin/                Admin panel — Vite, React 18, TS
 ├── packages/ui/          Shared tokens.css, Tailwind preset, shared components
-├── voice-service/        Go voice service for the Asterisk server: phone-verification calls over AMI
+├── voice-service/        Go voice service for the Asterisk server: phone-verification calls over AMI or ARI
 │                         (+ Asterisk dialplan, systemd unit) — see voice-service/README.md
 ├── tools/jmeter/         JMeter plan to bulk-import stations, chargers and clients from CSV
 ├── deploy/               Release build + Rocky Linux (AWS EC2) installer — see deploy/README.md
@@ -180,13 +180,19 @@ Who places the call (`VOICE_CALLER`):
   progress is simulated.
 - `http`: the API sends `{verification_id, phone, code}` to the **voice service**
   ([voice-service/](voice-service/README.md)), a Go program on the Asterisk server. It queues the call (2 at once, the
-  Telnyx channel limit), starts it with AMI `Originate` (the code as the `OTP` channel variable,
-  `ChannelId` = verification id), and maps AMI events (`Newstate`, `Hangup` with its Q.850 cause,
-  `OriginateResponse`) to the statuses above, which it posts to `POST /internal/voice/events`. Asterisk 22 dials
-  out over a Telnyx SIP trunk (PJSIP, G.711 A-law) and the dialplan reads the code from recorded prompts.
+  Telnyx channel limit) and runs it through Asterisk 22 in one of two modes (`CALL_CONTROL`):
+  - `ami`: AMI `Originate` (the code as the `OTP` channel variable, `ChannelId` = verification id); the dialplan
+    reads the code from recorded prompts, and AMI events (`Newstate`, `Hangup` with its Q.850 cause,
+    `OriginateResponse`) become the statuses above.
+  - `ari`: ARI originates the call into a Stasis app and the service runs the IVR itself over REST + WebSocket.
+    It plays the prompts, reads key presses ("press any key", "press 1 to repeat") and maps `ChannelStateChange` /
+    `ChannelDestroyed` to the statuses. The code never reaches Asterisk as a variable.
+
+  The statuses are posted to `POST /internal/voice/events`. Asterisk dials out over a Telnyx SIP trunk (PJSIP,
+  G.711 A-law).
 
 ```
-browser ─▶ ChargeSpot API ──POST /calls──▶ voice service ──AMI──▶ Asterisk ──SIP/RTP──▶ Telnyx ──▶ mobile
+browser ─▶ ChargeSpot API ──POST /calls──▶ voice service ──AMI/ARI──▶ Asterisk ──SIP/RTP──▶ Telnyx ──▶ mobile
    ▲            │  ▲                              │
    └─WebSocket──┘  └──POST /internal/voice/events─┘
 ```

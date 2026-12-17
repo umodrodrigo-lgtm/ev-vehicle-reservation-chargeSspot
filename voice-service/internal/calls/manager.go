@@ -2,9 +2,13 @@
 // back into call statuses for ChargeSpot.
 //
 // A request waits in a queue until one of MaxConcurrent workers takes it (the Telnyx
-// connection allows 2 calls at once). The worker sends an AMI Originate with
-// ChannelId = verification id, so every event Asterisk sends about that call carries the
-// verification id as its Uniqueid. The worker holds its slot until the call ends.
+// connection allows 2 calls at once). The worker hands it to a Dialer, which places the call
+// with channel id = verification id, so everything Asterisk says about the call names the
+// verification. The worker holds its slot until the call ends.
+//
+// Two dialers exist: AMIDialer (AMI Originate into a dialplan that plays the code) and
+// ari.Dialer (the service runs the call itself over ARI). Both report back through the
+// Manager's Progress, HungUp and Failed methods.
 package calls
 
 import (
@@ -12,12 +16,9 @@ import (
 	"errors"
 	"log/slog"
 	"regexp"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"github.com/chargespot/voice-service/internal/ami"
 )
 
 var (
@@ -44,8 +45,8 @@ type Request struct {
 	Code           string `json:"code"`
 }
 
-// Validate checks the request. The values end up in AMI headers and the dialplan, so only
-// these strict formats are allowed.
+// Validate checks the request. The values end up in AMI headers, ARI URLs and sound file
+// names, so only these strict formats are allowed.
 func (r Request) Validate() error {
 	if !uuidFormat.MatchString(r.VerificationID) || !phoneFormat.MatchString(r.Phone) || !codeFormat.MatchString(r.Code) {
 		return ErrInvalid
@@ -61,10 +62,31 @@ type Report struct {
 	HangupCause    string `json:"hangup_cause,omitempty"`
 }
 
-// AMI is the part of the AMI client the manager needs.
-type AMI interface {
+// Dial is one call for a Dialer to place. ID is the verification id and becomes the
+// channel's id in Asterisk.
+type Dial struct {
+	ID, Phone, Code string
+}
+
+// Dialer places calls on Asterisk and reports what happens to them through Events.
+type Dialer interface {
+	// Connected reports whether Asterisk can take a call right now.
 	Connected() bool
-	Action(ctx context.Context, action string, headers []ami.Header) (ami.Message, error)
+	// Dial starts the call and returns once Asterisk accepted it (not when it ends). The
+	// error must never contain the code.
+	Dial(ctx context.Context, d Dial) error
+	// Hangup ends a call that is taking too long. channel is the last channel name reported.
+	Hangup(ctx context.Context, id, channel string)
+}
+
+// Events is how a Dialer tells the Manager what happened to a call. The Manager implements it.
+type Events interface {
+	// Progress reports StatusRinging or StatusAnswered. callID is Asterisk's channel name.
+	Progress(id, callID, status string)
+	// HungUp reports the end of a call with its Q.850 cause number ("16").
+	HungUp(id, callID, cause string)
+	// Failed ends a call that never got a channel, with a final status and a cause name.
+	Failed(id, status, cause string)
 }
 
 // Reporter delivers a report to ChargeSpot, retrying as it sees fit.
@@ -74,22 +96,19 @@ type Reporter interface {
 
 // Config tunes the manager.
 type Config struct {
-	Endpoint      string        // PJSIP endpoint of the trunk ("telnyx")
-	Context       string        // dialplan context that plays the code ("chargespot-otp")
 	MaxConcurrent int           // calls at once (the trunk's channel limit)
 	QueueSize     int           // requests allowed to wait
-	RingTimeout   time.Duration // how long the phone rings before giving up
 	QueueTimeout  time.Duration // a request waiting longer than this is dropped (the code expires anyway)
-	MaxCallTime   time.Duration // safety net: a call with no Hangup event after this is closed
+	MaxCallTime   time.Duration // safety net: a call with no hangup after this is closed
 	RememberFor   time.Duration // how long a verification id is remembered to refuse duplicates
 }
 
 // Manager queues, places and tracks calls.
 type Manager struct {
-	cfg Config
-	ami AMI
-	rep Reporter
-	log *slog.Logger
+	cfg    Config
+	dialer Dialer
+	rep    Reporter
+	log    *slog.Logger
 
 	queue  chan *call
 	active atomic.Int32
@@ -100,7 +119,7 @@ type Manager struct {
 
 type call struct {
 	id, phone string
-	code      string // cleared as soon as Originate is sent
+	code      string // cleared as soon as the call is handed to the dialer
 	created   time.Time
 
 	mu       sync.Mutex
@@ -113,12 +132,12 @@ type call struct {
 }
 
 // NewManager returns a manager; call Run to start its workers.
-func NewManager(cfg Config, a AMI, rep Reporter, log *slog.Logger) *Manager {
+func NewManager(cfg Config, d Dialer, rep Reporter, log *slog.Logger) *Manager {
 	if log == nil {
 		log = slog.Default()
 	}
 	return &Manager{
-		cfg: cfg, ami: a, rep: rep, log: log,
+		cfg: cfg, dialer: d, rep: rep, log: log,
 		queue: make(chan *call, cfg.QueueSize),
 		calls: map[string]*call{},
 	}
@@ -129,7 +148,7 @@ func (m *Manager) Submit(req Request) error {
 	if err := req.Validate(); err != nil {
 		return err
 	}
-	if !m.ami.Connected() {
+	if !m.dialer.Connected() {
 		return ErrUnavailable
 	}
 	c := &call{
@@ -208,12 +227,10 @@ func (m *Manager) worker(ctx context.Context) {
 		case <-c.done:
 		case <-ctx.Done():
 		case <-time.After(m.cfg.MaxCallTime):
-			m.log.Warn("call: no hangup event in time, closing it", "verification_id", c.id)
-			if ch := c.channelName(); ch != "" {
-				hctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				_, _ = m.ami.Action(hctx, "Hangup", []ami.Header{ami.H("Channel", ch)})
-				cancel()
-			}
+			m.log.Warn("call: no hangup in time, closing it", "verification_id", c.id)
+			hctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			m.dialer.Hangup(hctx, c.id, c.channelName())
+			cancel()
 			status := StatusFailed
 			if c.wasAnswered() {
 				status = StatusCompleted
@@ -224,71 +241,39 @@ func (m *Manager) worker(ctx context.Context) {
 	}
 }
 
-// place sends the Originate. The code goes to Asterisk as the OTP channel variable and is
-// then dropped from memory; it is never logged.
+// place hands the call to the dialer. The code is then dropped from the manager's memory; it
+// is never logged.
 func (m *Manager) place(ctx context.Context, c *call) {
-	headers := []ami.Header{
-		ami.H("ActionID", c.id), // OriginateResponse carries it back
-		ami.H("Channel", "PJSIP/"+c.phone+"@"+m.cfg.Endpoint),
-		ami.H("Context", m.cfg.Context),
-		ami.H("Exten", "s"),
-		ami.H("Priority", "1"),
-		ami.H("Timeout", strconv.FormatInt(m.cfg.RingTimeout.Milliseconds(), 10)),
-		ami.H("Async", "true"),
-		ami.H("ChannelId", c.id), // the channel's Uniqueid: every event names the verification
-		ami.H("Variable", "OTP="+c.code),
-		ami.H("Variable", "VERIFICATION_ID="+c.id),
-	}
+	d := Dial{ID: c.id, Phone: c.phone, Code: c.code}
 	c.code = ""
-	resp, err := m.ami.Action(ctx, "Originate", headers)
-	if err != nil {
-		m.log.Error("call: originate failed", "verification_id", c.id, "err", err)
-		m.finish(c, StatusFailed, "ORIGINATE_ERROR")
-		return
-	}
-	if resp.Get("Response") != "Success" {
-		m.log.Error("call: originate refused", "verification_id", c.id, "message", resp.Get("Message"))
+	if err := m.dialer.Dial(ctx, d); err != nil {
+		m.log.Error("call: dial failed", "verification_id", c.id, "err", err)
 		m.finish(c, StatusFailed, "ORIGINATE_ERROR")
 		return
 	}
 	m.log.Info("call: dialling", "verification_id", c.id)
 }
 
-// HandleEvent receives every AMI event (it is the AMI client's OnEvent).
-func (m *Manager) HandleEvent(ev ami.Message) {
-	switch ev.Get("Event") {
-	case "Newstate":
-		c := m.lookup(ev.Get("Uniqueid"))
-		if c == nil {
-			return
-		}
-		c.setChannel(ev.Get("Channel"))
-		switch ev.Get("ChannelStateDesc") {
-		case "Ringing":
-			m.progress(c, StatusRinging)
-		case "Up":
-			m.progress(c, StatusAnswered)
-		}
-	case "Hangup":
-		c := m.lookup(ev.Get("Uniqueid"))
-		if c == nil {
-			return
-		}
-		c.setChannel(ev.Get("Channel"))
-		cause := ev.Get("Cause")
+// Progress implements Events.
+func (m *Manager) Progress(id, callID, status string) {
+	if c := m.lookup(id); c != nil {
+		c.setChannel(callID)
+		m.progress(c, status)
+	}
+}
+
+// HungUp implements Events.
+func (m *Manager) HungUp(id, callID, cause string) {
+	if c := m.lookup(id); c != nil {
+		c.setChannel(callID)
 		m.finish(c, HangupStatus(c.wasAnswered(), cause), CauseName(cause))
-	case "OriginateResponse":
-		if ev.Get("Response") != "Failure" {
-			return
-		}
-		c := m.lookup(ev.Get("ActionID"))
-		if c == nil {
-			return
-		}
-		status, cause := OriginateFailure(ev.Get("Reason"))
-		// When a channel was created, its Hangup event follows with the exact cause: give it a
-		// moment to arrive first. finish keeps whichever comes first.
-		time.AfterFunc(time.Second, func() { m.finish(c, status, cause) })
+	}
+}
+
+// Failed implements Events.
+func (m *Manager) Failed(id, status, cause string) {
+	if c := m.lookup(id); c != nil {
+		m.finish(c, status, cause)
 	}
 }
 
@@ -319,6 +304,8 @@ func (m *Manager) progress(c *call, status string) {
 			return
 		}
 		c.answered = true
+	default:
+		return
 	}
 	m.log.Info("call: "+status, "verification_id", c.id)
 	c.reports <- Report{VerificationID: c.id, Status: status, CallID: c.channel}
