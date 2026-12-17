@@ -11,6 +11,9 @@ Internet ──► nginx :80/:443 ──┬─ /          website + client app  
                                                     └► PostgreSQL 16 + PostGIS (local only)
 ```
 
+With `--admin-domain admin.ev.example.com`, the admin panel gets its own host name instead of `/admin/`
+(a second nginx site with its own certificate; `/admin` on the website then redirects there).
+
 You build the release on your Windows PC; the server only needs the uploaded package.
 `install.sh` does the server setup: packages, database, secrets, HTTPS, firewall, SELinux and daily backups.
 
@@ -60,6 +63,9 @@ sudo bash deploy/install-from-git.sh --domain ev.example.com --email you@example
 - To install a particular branch, add `-b web-server-branch` to `git clone`, or run `git checkout web-server-branch`
   before the install.
 - Without a domain, leave out `--domain` and `--email`. The site then runs on plain HTTP, for testing only.
+- **Admin panel on its own domain:** add `--admin-domain admin.ev.example.com` (its DNS A record must point at
+  this server too). The admin panel is then built and served at `https://admin.ev.example.com`. Keep using
+  the option on every update; without it, the admin panel goes back to `/admin/`.
 - The first run downloads Go and Node.js into `/opt/chargespot-tools` (used only for building) and takes
   about 5–10 minutes. On a 2 GB server it also adds a 2 GB swap file so the build doesn't run out of memory.
 - If the repository is **private**, `git clone` asks for a user name and password. Use your GitHub user name,
@@ -107,6 +113,9 @@ sudo bash chargespot/install.sh --domain ev.example.com --email you@example.com
 
 Without a domain (HTTP, testing only): `sudo bash chargespot/install.sh`
 
+For the admin panel on its own domain, build with `deploy\build-release.ps1 -AdminDomain` and add
+`--admin-domain admin.ev.example.com` to `install.sh`.
+
 The first install takes a few minutes. It:
 1. Installs PostgreSQL 16 + PostGIS, nginx and certbot.
 2. Creates the database and random secrets in `/etc/chargespot/api.env`.
@@ -120,7 +129,7 @@ stations, add `--sample-stations` to the first install.
 When it finishes:
 
 - Website: `https://ev.example.com`
-- Admin panel: `https://ev.example.com/admin`
+- Admin panel: `https://ev.example.com/admin` (or `https://admin.ev.example.com` with `--admin-domain`)
 
 ## 5. Add your stations and clients (JMeter)
 

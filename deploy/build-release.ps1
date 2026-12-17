@@ -10,11 +10,16 @@
 .PARAMETER Arch
   CPU of the server: amd64 (Intel/AMD, e.g. t3) or arm64 (AWS Graviton, e.g. t4g). Default amd64.
 
+.PARAMETER AdminDomain
+  Build the admin panel for its own domain (install.sh --admin-domain). Without it, the admin
+  panel is built to be served under /admin/ on the website.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File deploy\build-release.ps1
   powershell -ExecutionPolicy Bypass -File deploy\build-release.ps1 -Arch arm64
+  powershell -ExecutionPolicy Bypass -File deploy\build-release.ps1 -AdminDomain
 #>
-param([ValidateSet('amd64', 'arm64')][string]$Arch = 'amd64')
+param([ValidateSet('amd64', 'arm64')][string]$Arch = 'amd64', [switch]$AdminDomain)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -30,9 +35,11 @@ New-Item -ItemType Directory -Force (Join-Path $out 'bin'), (Join-Path $out 'www
 
 Step "Building the website and admin panel"
 Push-Location $root
+$savedBase = $env:ADMIN_BASE
+$env:ADMIN_BASE = if ($AdminDomain) { '/' } else { '/admin/' }
 try {
   npm.cmd run build; Check 'npm run build'
-} finally { Pop-Location }
+} finally { Pop-Location; $env:ADMIN_BASE = $savedBase }
 Copy-Item -Recurse (Join-Path $root 'web\dist\*') (Join-Path $out 'www')
 Copy-Item -Recurse (Join-Path $root 'admin\dist\*') (Join-Path $out 'www\admin')
 

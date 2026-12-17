@@ -2,9 +2,13 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Served at the root of its own domain (admin.chargespot.limogo.xyz), which proxies /api and /ws to the API.
+// Where the built admin panel is served. ADMIN_BASE=/ for its own domain (e.g. admin.chargespot.limogo.xyz,
+// which proxies /api and /ws to the API); /admin/ when it lives under the website. The installers set it.
+const base = process.env.ADMIN_BASE || '/';
+if (!/^\/([\w-]+\/)*$/.test(base)) throw new Error(`ADMIN_BASE must start and end with "/" (got ${base})`);
+
 export default defineConfig(() => ({
-  base: '/',
+  base,
   plugins: [react()],
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },

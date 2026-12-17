@@ -7,6 +7,10 @@
 # Options:
 #   --domain NAME       public host name (DNS A record must already point at this server)
 #   --email ADDRESS     for Let's Encrypt expiry notices (required with --domain)
+#   --admin-domain NAME serve the admin panel on its own host name (e.g. admin.ev.example.com;
+#                       DNS must point here too). Needs --domain, and a release whose admin
+#                       panel was built for it (install-from-git.sh does this automatically).
+#                       Without it, the admin panel is at https://DOMAIN/admin/.
 #   --sample-stations   first install only: also load the fictional demo stations
 #
 # First install: installs PostgreSQL 16 + PostGIS, nginx and certbot, creates the database and
@@ -24,12 +28,14 @@ ENV_FILE=$ETC/api.env
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 DOMAIN=""
+ADMIN_DOMAIN=""
 LE_EMAIL=""
 SAMPLE_STATIONS=no
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --domain) DOMAIN="${2:-}"; shift 2 ;;
     --email) LE_EMAIL="${2:-}"; shift 2 ;;
+    --admin-domain) ADMIN_DOMAIN="${2:-}"; shift 2 ;;
     --sample-stations) SAMPLE_STATIONS=yes; shift ;;
     -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)"; exit 1 ;;
@@ -46,6 +52,8 @@ die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 EL=${VERSION_ID%%.*}
 [[ "$EL" == 8 || "$EL" == 9 ]] || die "Rocky Linux 8 or 9 is required (found $VERSION_ID)"
 [[ -n "$DOMAIN" && -z "$LE_EMAIL" ]] && die "--email is required with --domain (Let's Encrypt)"
+[[ -n "$ADMIN_DOMAIN" && -z "$DOMAIN" ]] && die "--admin-domain needs --domain too"
+[[ -n "$ADMIN_DOMAIN" && "$ADMIN_DOMAIN" == "$DOMAIN" ]] && die "--admin-domain must differ from --domain"
 
 case "$(uname -m)" in
   x86_64) ARCH=amd64; RPM_ARCH=x86_64 ;;
@@ -121,9 +129,15 @@ EOF
   umask 022
 fi
 # Public address (updated on every run, so re-running with --domain switches to HTTPS).
-set_env CORS_ORIGINS "$ORIGIN"
+if [[ -n "$ADMIN_DOMAIN" ]]; then
+  ADMIN_ORIGIN="https://$ADMIN_DOMAIN"
+  set_env CORS_ORIGINS "$ORIGIN,$ADMIN_ORIGIN"   # also the WebSocket origin check
+else
+  ADMIN_ORIGIN="$ORIGIN/admin"
+  set_env CORS_ORIGINS "$ORIGIN"
+fi
 set_env WEB_BASE_URL "$ORIGIN"
-set_env ADMIN_BASE_URL "$ORIGIN/admin"
+set_env ADMIN_BASE_URL "$ADMIN_ORIGIN"
 set_env COOKIE_SECURE "$SECURE"
 chmod 600 "$ENV_FILE"
 
@@ -225,6 +239,20 @@ if [[ -f /etc/nginx/conf.d/chargespot.conf ]] && grep -q "managed by Certbot" /e
 else
   sed "s/__SERVER_NAME__/$SERVER_NAME/" "$HERE/server/chargespot.conf" >/etc/nginx/conf.d/chargespot.conf
 fi
+# Admin panel on its own domain: /admin/ on the website redirects there, and a second site serves it.
+ADMIN_CONF=/etc/nginx/conf.d/chargespot-admin.conf
+if [[ -n "$ADMIN_DOMAIN" ]]; then
+  if grep -q "# BEGIN admin-path" /etc/nginx/conf.d/chargespot.conf; then
+    sed -i "/# BEGIN admin-path/,/# END admin-path/c\\    # The admin panel has its own domain.\n    location ^~ /admin { return 301 $ADMIN_ORIGIN/; }" /etc/nginx/conf.d/chargespot.conf
+  fi
+  if [[ -f "$ADMIN_CONF" ]] && grep -q "managed by Certbot" "$ADMIN_CONF" && grep -q "server_name $ADMIN_DOMAIN;" "$ADMIN_CONF"; then
+    echo "Keeping the existing HTTPS admin site config (managed by certbot)."
+  else
+    sed "s/__ADMIN_SERVER_NAME__/$ADMIN_DOMAIN/" "$HERE/server/chargespot-admin.conf" >"$ADMIN_CONF"
+  fi
+else
+  rm -f "$ADMIN_CONF"
+fi
 nginx -t
 systemctl enable nginx >/dev/null 2>&1
 systemctl restart nginx
@@ -239,10 +267,15 @@ if [[ -n "$DOMAIN" ]] && ! grep -q "managed by Certbot" /etc/nginx/conf.d/charge
   certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$LE_EMAIL" --redirect
   systemctl enable --now certbot-renew.timer >/dev/null 2>&1 || true
 fi
+if [[ -n "$ADMIN_DOMAIN" ]] && ! grep -q "managed by Certbot" "$ADMIN_CONF"; then
+  step "Getting an HTTPS certificate for $ADMIN_DOMAIN"
+  certbot --nginx -d "$ADMIN_DOMAIN" --non-interactive --agree-tos -m "$LE_EMAIL" --redirect
+  systemctl enable --now certbot-renew.timer >/dev/null 2>&1 || true
+fi
 
 step "Done: ChargeSpot $(cat "$APP/VERSION")"
 echo "  Website:     $ORIGIN"
-echo "  Admin panel: $ORIGIN/admin"
+echo "  Admin panel: $ADMIN_ORIGIN"
 echo "  Settings:    $ENV_FILE (then: sudo systemctl restart chargespot-api)"
 echo "  Logs:        sudo journalctl -u chargespot-api -f"
 if [[ -z "$DOMAIN" ]]; then

@@ -5,6 +5,7 @@
 #   git clone https://github.com/<user>/<repo>.git chargespot-src
 #   cd chargespot-src
 #   sudo bash deploy/install-from-git.sh --domain ev.example.com --email you@example.com
+#   (add --admin-domain admin.ev.example.com to serve the admin panel on its own domain)
 #
 # Updating later:
 #   cd chargespot-src && git pull && sudo bash deploy/install-from-git.sh --domain ... --email ...
@@ -80,10 +81,14 @@ mkdir -p "$GOCACHE_DIR"
 
 
 # ---------------------------------------------------------------- build
-step "Building the website and admin panel"
+# The admin panel is built for where it will be served: its own domain (--admin-domain) or /admin/.
+ADMIN_BASE=/admin/
+for arg in "$@"; do [[ "$arg" == --admin-domain ]] && ADMIN_BASE=/; done
+
+step "Building the website and admin panel (admin panel served at $ADMIN_BASE)"
 cd "$REPO"
 as_builder PATH="$BUILD_PATH" HOME="$(getent passwd "$BUILD_USER" | cut -d: -f6)" npm ci --no-audit --no-fund
-as_builder PATH="$BUILD_PATH" HOME="$(getent passwd "$BUILD_USER" | cut -d: -f6)" npm run build
+as_builder PATH="$BUILD_PATH" HOME="$(getent passwd "$BUILD_USER" | cut -d: -f6)" ADMIN_BASE="$ADMIN_BASE" npm run build
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/www/admin" "$STAGE/migrations" "$STAGE/server"
