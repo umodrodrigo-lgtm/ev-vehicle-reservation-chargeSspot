@@ -15,8 +15,8 @@ type AMI interface {
 	Action(ctx context.Context, action string, headers []ami.Header) (ami.Message, error)
 }
 
-// AMIDialer places calls with AMI Originate into a dialplan context that plays the code
-// (CALL_CONTROL=ami). The dialplan runs the IVR; this only watches the call's events.
+// AMIDialer places calls with AMI Originate into a dialplan context that plays the code.
+// The dialplan runs the IVR; this only watches the call's events.
 type AMIDialer struct {
 	AMI         AMI
 	Endpoint    string        // PJSIP endpoint of the trunk ("telnyx")

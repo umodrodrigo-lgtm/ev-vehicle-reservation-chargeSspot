@@ -2,7 +2,7 @@
 
 How the ChargeSpot telephony server is built: Asterisk 22 on Rocky Linux 8 (AWS EC2), a Telnyx SIP trunk, the recorded IVR prompts, and the Go voice service. Every command runs as root on the Asterisk server unless it says otherwise.
 
-Secrets (the Telnyx password, `AMI_SECRET`, `ARI_PASSWORD`, `VOICE_SECRET`, `CHARGESPOT_EVENTS_SECRET`) are typed on the server only. The files in this branch hold placeholders.
+Secrets (the Telnyx password, `AMI_SECRET`, `VOICE_SERVICE_SECRET`, `VOICE_EVENTS_SECRET`) are typed on the server only. The files in this branch hold placeholders.
 
 ## 1. Server
 
@@ -16,7 +16,7 @@ Secrets (the Telnyx password, `AMI_SECRET`, `ARI_PASSWORD`, `VOICE_SECRET`, `CHA
   | 10000-20000/udp | anywhere (or Telnyx media ranges) | call audio (RTP) |
   | 8080/tcp | the ChargeSpot web server's IP only | voice service API |
 
-  AMI (5038) and ARI (8088) listen on 127.0.0.1 and are never opened.
+  AMI (5038) listens on 127.0.0.1 and is never opened.
 
 ## 2. Build Asterisk 22 from source
 
@@ -52,15 +52,14 @@ Copy each file from `voice-service/asterisk/` to `/etc/asterisk/`, fill in the p
 | File in this branch | Server file | What it does |
 |---|---|---|
 | `pjsip.conf.example` | `pjsip.conf` | Telnyx trunk: registration, credentials, NAT for AWS, A-law, RFC 4733 DTMF, caller ID |
-| `extensions.conf` | `extensions.conf` | IVR for AMI mode (`[chargespot-otp]`), CLI test context, incoming calls hung up |
+| `extensions.conf` | `extensions.conf` | IVR (`[chargespot-otp]`), CLI test context, incoming calls hung up |
 | `manager.conf.example` | `manager.conf` | AMI user for the voice service, localhost only |
-| `http.conf.example` + `ari.conf.example` | `http.conf`, `ari.conf` | Only for ARI mode: HTTP server and ARI user, localhost only |
 | `modules.conf.example` | lines in `modules.conf` | Stops unused IAX2 and DUNDi listeners |
 | `logger.conf.example` | `logger.conf` | Keeps verbose output (which reveals the digits played) out of the log files |
 
 ```bash
 chown asterisk:asterisk /etc/asterisk/*.conf
-chmod 640 /etc/asterisk/pjsip.conf /etc/asterisk/manager.conf /etc/asterisk/ari.conf
+chmod 640 /etc/asterisk/pjsip.conf /etc/asterisk/manager.conf
 systemctl restart asterisk
 asterisk -rx "pjsip show registrations"     # telnyx-reg ... Registered
 asterisk -rx "manager show users"            # chargespot
@@ -108,7 +107,7 @@ useradd -r -s /sbin/nologin chargespot-voice
 install -m 755 /tmp/chargespot-voice /usr/local/bin/chargespot-voice
 install -d -m 750 -o root -g chargespot-voice /etc/chargespot-voice
 install -m 640 -o root -g chargespot-voice voice-service/deploy/voice.env.example /etc/chargespot-voice/voice.env
-#   edit /etc/chargespot-voice/voice.env: secrets, CHARGESPOT_EVENTS_URL, CALL_CONTROL=ami|ari
+#   edit /etc/chargespot-voice/voice.env: secrets and CHARGESPOT_EVENTS_URL
 install -m 644 voice-service/deploy/chargespot-voice.service /etc/systemd/system/
 restorecon -v /usr/local/bin/chargespot-voice /etc/systemd/system/chargespot-voice.service
 systemctl daemon-reload
@@ -117,7 +116,7 @@ curl -s http://127.0.0.1:8080/health
 journalctl -u chargespot-voice -f
 ```
 
-`CALL_CONTROL=ami` (the default) runs the IVR from `extensions.conf`. `CALL_CONTROL=ari` runs it from the Go code in `internal/ari`, and needs `http.conf` and `ari.conf`. See `voice-service/README.md`.
+The service places calls with AMI `Originate`; the IVR runs from `extensions.conf`. See `voice-service/README.md`.
 
 ## 7. Firewall on the server (firewalld)
 
@@ -142,7 +141,7 @@ firewall-cmd --zone=telnyx --list-all
 asterisk -rx "pjsip show registrations"   # Registered
 asterisk -rx "pjsip show contacts"        # telnyx contact Avail
 systemctl status chargespot-voice
-ss -ltnp | grep -E '5038|8088|8080'       # 5038 and 8088 on 127.0.0.1 only
+ss -ltnp | grep -E '5038|8080'            # 5038 on 127.0.0.1 only
 ```
 
 Then sign up on the website: the phone rings, the code is read, and the journal shows `ringing`, `answered`, `completed`.

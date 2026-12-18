@@ -1,24 +1,14 @@
 # ChargeSpot voice service
 
 Places ChargeSpot's phone-verification calls through Asterisk and reports their progress back.
-It runs on the Asterisk server, next to Asterisk, and talks to it on localhost in one of two ways,
-chosen with `CALL_CONTROL`:
-
-| | `ami` (default) | `ari` |
-| --- | --- | --- |
-| Interface | Asterisk Manager Interface, TCP 5038 | Asterisk REST Interface: HTTP + WebSocket, 8088 |
-| Who runs the IVR | the dialplan ([asterisk/extensions.conf](asterisk/extensions.conf)) | this service (`internal/ari`), no dialplan needed |
-| How the code reaches Asterisk | channel variable `OTP` | never: Asterisk is only told which sound files to play |
-| The service sees | channel states and hangups | also every key press and every sound finishing |
-
-Both play the same recorded prompts in the same order, and ChargeSpot sees no difference.
+It runs on the Asterisk server, next to Asterisk, and drives it through the Asterisk Manager
+Interface (AMI, TCP 5038 on localhost). The IVR itself is the dialplan in
+[asterisk/extensions.conf](asterisk/extensions.conf).
 
 ```
-                                                ┌─ ami: Originate → dialplan plays the code ─┐
-ChargeSpot API ──POST /calls──▶ voice service ──┤                                            ├─▶ Asterisk ──SIP──▶ Telnyx ──▶ mobile
-  (HttpCaller)  {verification_id,               └─ ari: POST /channels → Stasis app, the     ┘      │
-                 phone, code}       ▲              service plays sounds and reads keys              │
-                                    └──────── AMI events / ARI WebSocket events ────────────────────┘
+ChargeSpot API ──POST /calls──▶ voice service ──AMI Originate──▶ Asterisk ──SIP──▶ Telnyx ──▶ mobile
+  (HttpCaller)  {verification_id,       ▲          (dialplan reads the code)  │
+                 phone, code}           └────────────── AMI events ───────────┘
 ChargeSpot API ◀─POST /internal/voice/events─ voice service
                  {verification_id, status, call_id, hangup_cause}
 ```
@@ -29,59 +19,49 @@ ChargeSpot API ◀─POST /internal/voice/events─ voice service
    mobile `+947XXXXXXXX`, 4 digits), refused if that verification id was already requested, and queued.
    The answer is `202` straight away.
 2. A worker takes it (at most `MAX_CONCURRENT_CALLS` at once, matching the trunk's channel limit) and
-   hands it to the dialer. Either way the channel id is the verification id, so everything Asterisk
-   says about the call names it.
-   - **AMI:** `Originate` to `PJSIP/<phone>@telnyx`, context `chargespot-otp`, with the channel variables
-     `OTP` and `VERIFICATION_ID`. The dialplan plays the code with "press 1 to repeat".
-   - **ARI:** `POST /ari/channels/<verification_id>?endpoint=PJSIP/<phone>@telnyx&app=chargespot-otp`.
-     When the phone is answered the channel enters the Stasis app `chargespot-otp` and the service runs
-     the call (`internal/ari/dialer.go`):
+   sends AMI `Originate` to `PJSIP/<phone>@telnyx`, context `chargespot-otp`, with the channel id set
+   to the verification id (so every AMI event names it) and the channel variables `OTP` and
+   `VERIFICATION_ID`. When the phone is answered, the dialplan reads the code:
 
-     ```
-     answer → wait 1s → "press any key"  ── no key in 10s ──▶ hang up (voicemail never hears the code)
-                           │ key
-                           ▼
-            "your code is" 5 · 7 · 3 · 1 → "press 1 to repeat, 2 to end"
-                 ▲                              │ 1 (max 3 repeats)   │ 2 / nothing in 8s    │ other key
-                 └──────────────────────────────┘                     ▼                      ▼
-                                                              "goodbye", hang up   "invalid option", menu again
-                                                                                   (3 wrong keys: goodbye)
-     ```
+   ```
+   answer → wait 1s → "your code is" 5 · 7 · 3 · 1 → "press 1 to repeat, 2 to end"
+                ▲                              │ 1 (max 3 repeats)   │ 2 / nothing in 8s    │ other key
+                └──────────────────────────────┘                     ▼                      ▼
+                                                             "goodbye", hang up   "invalid option", menu again
+                                                                                  (3 wrong keys: goodbye)
+   ```
 
-     Each step is one ARI request (`POST /channels/{id}/play/{playbackId}?media=sound:…`), and the
-     service waits for the `PlaybackFinished` / `ChannelDtmfReceived` events. A key interrupts the
-     prompts but not the code itself. `PRESS_ANY_KEY=false` reads the code straight away.
+   An optional "press any key" step (commented out in `extensions.conf`) keeps voicemail from
+   recording the code.
 3. Events become statuses, each sent once and in order to ChargeSpot:
 
-   | AMI event | ARI event | Status |
-   | --- | --- | --- |
-   | `Newstate` Ringing | `ChannelStateChange` Ringing | `ringing` |
-   | `Newstate` Up | `ChannelStateChange` Up / `StasisStart` | `answered` |
-   | `Hangup` after an answer | `ChannelDestroyed` after an answer | `completed` |
-   | `Hangup` cause 17 before an answer | `ChannelDestroyed` cause 17 | `busy` |
-   | `Hangup` cause 16/18/19/20/21/31 before an answer | same causes | `no_answer` |
-   | other `Hangup` before an answer, `OriginateResponse` Failure | other causes, originate refused | `failed` |
-   | no hangup within `MAX_CALL_TIME` (the service hangs the call up) | same | `completed` or `failed` |
+   | AMI event | Status |
+   | --- | --- |
+   | `Newstate` Ringing | `ringing` |
+   | `Newstate` Up | `answered` |
+   | `Hangup` after an answer | `completed` |
+   | `Hangup` cause 17 before an answer | `busy` |
+   | `Hangup` cause 16/18/19/20/21/31 before an answer | `no_answer` |
+   | other `Hangup` before an answer, `OriginateResponse` Failure | `failed` |
+   | no hangup within `MAX_CALL_TIME` (the service hangs the call up) | `completed` or `failed` |
 
    `hangup_cause` is the Q.850 name (`NORMAL_CLEARING`, `USER_BUSY`, …); `call_id` is the Asterisk channel.
    Reports are retried with backoff while ChargeSpot is unreachable or answers 5xx.
 
-The OTP code is never logged; phone numbers are masked in the log (`+9477*****53`). In ARI mode the
-code is kept in memory only until the call ends, and ARI errors never include the request's query
-(the sound names spell out the code).
+The OTP code is never logged; phone numbers are masked in the log (`+9477*****53`).
 
 ## API
 
 | Request | Answer |
 | --- | --- |
 | `POST /calls` + `X-Voice-Secret`, `{"verification_id","phone","code"}` | `202 {"status":"queued"}`; `400 invalid_request`, `401`, `409 duplicate`, `503 asterisk_unavailable` / `queue_full` |
-| `GET /health` | `200` when Asterisk is connected (AMI logged in / ARI WebSocket open), else `503`; `{"asterisk","active_calls","queued_calls"}` |
+| `GET /health` | `200` when Asterisk is connected (AMI logged in), else `503`; `{"asterisk","active_calls","queued_calls"}` |
 
 ## Configuration
 
 Environment variables, see [deploy/voice.env.example](deploy/voice.env.example). Required:
 `VOICE_SERVICE_SECRET`, `VOICE_EVENTS_SECRET` (both ≥ 32 characters and different),
-`CHARGESPOT_EVENTS_URL`, and `AMI_SECRET` (with `CALL_CONTROL=ami`) or `ARI_PASSWORD` (with `CALL_CONTROL=ari`).
+`CHARGESPOT_EVENTS_URL` and `AMI_SECRET`.
 
 ChargeSpot's side (`backend/.env`):
 
@@ -102,7 +82,6 @@ go test ./...
 No Asterisk is needed:
 
 - `internal/ami` is tested against a fake AMI server.
-- `internal/ari` is tested against a fake ARI with a real WebSocket. The tests play whole calls: answer, press a key, repeat, wrong keys, voicemail, busy, reconnect.
 - `internal/calls` uses a fake AMI and reporter.
 - `internal/httpapi` uses `httptest`.
 
@@ -130,21 +109,8 @@ Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED
    `chargespot-voice`, mode `640`). `AMI_SECRET` is the `[chargespot]` secret in `manager.conf`.
 4. `systemctl daemon-reload && systemctl enable --now chargespot-voice`, then
    `curl -s localhost:8080/health` and `journalctl -u chargespot-voice -f`.
-5. Firewall: TCP 8080 only from ChargeSpot's server IP (AWS security group and firewalld). AMI 5038 and
-   ARI 8088 stay closed.
-
-### Switch to ARI
-
-1. Turn on Asterisk's HTTP server on localhost and add an ARI user, from
-   [asterisk/http.conf.example](asterisk/http.conf.example) and [asterisk/ari.conf.example](asterisk/ari.conf.example)
-   (put the real password on the server only), then `asterisk -rx "core reload"`.
-   `asterisk -rx "ari show users"` should list `chargespot`, and `asterisk -rx "http show status"`
-   should show `127.0.0.1:8088`.
-2. In `voice.env`: `CALL_CONTROL=ari` and `ARI_PASSWORD=<the same password>`. Then
-   `systemctl restart chargespot-voice`. The log shows `call_control=ari` and `ari: connected`.
-   `asterisk -rx "ari show apps"` lists `chargespot-otp`.
-3. The recorded sounds stay where they are (`sounds/en/chargespot/`). The `chargespot-otp` dialplan
-   context is not used in ARI mode, so you can keep it for switching back (`CALL_CONTROL=ami`).
+5. Firewall: TCP 8080 only from ChargeSpot's server IP (AWS security group and firewalld). AMI 5038 stays
+   closed.
 
 The traffic between ChargeSpot and this service carries the code. Over the internet, serve HTTPS
 (`TLS_CERT_FILE` / `TLS_KEY_FILE`, or a reverse proxy) or use a private network/VPN between the servers.

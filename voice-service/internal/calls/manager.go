@@ -6,9 +6,8 @@
 // with channel id = verification id, so everything Asterisk says about the call names the
 // verification. The worker holds its slot until the call ends.
 //
-// Two dialers exist: AMIDialer (AMI Originate into a dialplan that plays the code) and
-// ari.Dialer (the service runs the call itself over ARI). Both report back through the
-// Manager's Progress, HungUp and Failed methods.
+// The Dialer is AMIDialer (AMI Originate into a dialplan that plays the code). It reports
+// back through the Manager's Progress, HungUp and Failed methods.
 package calls
 
 import (
@@ -45,8 +44,8 @@ type Request struct {
 	Code           string `json:"code"`
 }
 
-// Validate checks the request. The values end up in AMI headers, ARI URLs and sound file
-// names, so only these strict formats are allowed.
+// Validate checks the request. The values end up in AMI headers and sound file names, so
+// only these strict formats are allowed.
 func (r Request) Validate() error {
 	if !uuidFormat.MatchString(r.VerificationID) || !phoneFormat.MatchString(r.Phone) || !codeFormat.MatchString(r.Code) {
 		return ErrInvalid

@@ -8,15 +8,15 @@ This branch holds only the VoIP part: the Asterisk configuration and the Go voic
 
 | Path | What it is |
 |---|---|
-| [voice-service/](voice-service/) | Go service: takes `POST /calls`, places the call through Asterisk (AMI or ARI), and reports `ringing` / `answered` / `completed` / `busy` / `no_answer` / `failed` back to the web app |
-| [voice-service/asterisk/](voice-service/asterisk/) | Asterisk 22 config: Telnyx PJSIP trunk, IVR dialplan, AMI and ARI users, module and logger settings, the prompt conversion script |
+| [voice-service/](voice-service/) | Go service: takes `POST /calls`, places the call through Asterisk AMI, and reports `ringing` / `answered` / `completed` / `busy` / `no_answer` / `failed` back to the web app |
+| [voice-service/asterisk/](voice-service/asterisk/) | Asterisk 22 config: Telnyx PJSIP trunk, IVR dialplan, AMI user, module and logger settings, the prompt conversion script |
 | [voice-service/deploy/](voice-service/deploy/) | systemd unit and environment file template |
 | [docs/asterisk-server-setup.md](docs/asterisk-server-setup.md) | Building the server step by step: Asterisk from source, Telnyx, recordings, voice service, firewall |
 
 ## How a call goes
 
 ```
-Web app ──POST /calls──▶ voice service ──AMI Originate / ARI──▶ Asterisk 22 ──SIP──▶ Telnyx ──▶ mobile
+Web app ──POST /calls──▶ voice service ──AMI Originate──▶ Asterisk 22 ──SIP──▶ Telnyx ──▶ mobile
    ▲                          │
    └──── status events ───────┘   (ringing, answered, completed, busy, no_answer, failed)
 ```
@@ -26,17 +26,16 @@ Web app ──POST /calls──▶ voice service ──AMI Originate / ARI──
 3. When the person answers, the IVR reads the code digit by digit: press 1 to hear it again, 2 to end.
 4. Each status goes back to the web app, which shows it live to the user.
 
-## Two call-control modes
+## Call control: AMI
 
-| | `CALL_CONTROL=ami` (default) | `CALL_CONTROL=ari` |
-|---|---|---|
-| IVR runs in | the dialplan, `extensions.conf` | Go code, `voice-service/internal/ari` |
-| Code reaches Asterisk | as a channel variable | never; Asterisk only plays files |
+The voice service sends AMI `Originate` with the code as a channel variable; the IVR is the
+`[chargespot-otp]` context in `voice-service/asterisk/extensions.conf`. AMI events (ringing, answered,
+hangup with its Q.850 cause) become the statuses sent to the web app.
 
 ## Security
 
 - The code is never logged; phone numbers are masked in logs.
-- AMI and ARI listen on localhost only. SIP is open to Telnyx's addresses only; the voice service port to the web server only.
+- AMI listens on localhost only. SIP is open to Telnyx's addresses only; the voice service port to the web server only.
 - Secrets live in `/etc/chargespot-voice/voice.env` and `/etc/asterisk/*.conf` on the server, never in git.
 
 ## Tests
@@ -46,4 +45,4 @@ cd voice-service
 go test ./...
 ```
 
-The tests play whole calls against a fake Asterisk (AMI and ARI): answered, busy, no answer, wrong keys, dropped connection.
+The tests play whole calls against a fake Asterisk AMI: answered, busy, no answer, refused, dropped connection.
