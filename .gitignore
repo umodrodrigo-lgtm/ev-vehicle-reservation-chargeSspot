@@ -1,0 +1,4 @@
+# Build output
+voice-service/bin/
+*.exe
+.env

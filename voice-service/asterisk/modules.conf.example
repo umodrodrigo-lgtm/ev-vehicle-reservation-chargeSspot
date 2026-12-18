@@ -1,0 +1,6 @@
+; Lines to add under [modules] in /etc/asterisk/modules.conf.
+; The server only makes outgoing calls over PJSIP, so these listeners are not needed
+; (IAX2 on 4569, DUNDi on 4520). Apply with: systemctl restart asterisk
+
+noload => chan_iax2.so
+noload => pbx_dundi.so

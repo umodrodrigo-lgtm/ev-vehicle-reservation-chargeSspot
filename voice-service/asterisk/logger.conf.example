@@ -1,0 +1,11 @@
+; /etc/asterisk/logger.conf for the ChargeSpot Asterisk server.
+; Verbose output lists every sound file played (chargespot/digit-N), which spells out the
+; verification code. Keep "verbose" out of the file logs; use "asterisk -rvvv" only to debug.
+; Apply with: asterisk -rx "logger reload"
+
+[general]
+dateformat=%F %T
+
+[logfiles]
+console => notice,warning,error
+messages => notice,warning,error

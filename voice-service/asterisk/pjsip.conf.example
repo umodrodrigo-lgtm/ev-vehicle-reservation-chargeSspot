@@ -1,0 +1,72 @@
+; /etc/asterisk/pjsip.conf for the ChargeSpot Asterisk server (Asterisk 22, AWS EC2).
+; Outbound-only SIP trunk to Telnyx with a credentials connection.
+;
+; Replace before use (on the server only, never in git):
+;   PUBLIC_IP            the server's Elastic IP
+;   VPC_CIDR             the VPC's private range (AWS default VPC: 172.31.0.0/16)
+;   TELNYX_SIP_USERNAME  the Telnyx SIP connection username
+;   TELNYX_SIP_PASSWORD  the Telnyx SIP connection password
+;   +1XXXXXXXXXX         the Telnyx number used as caller ID
+; Then: chown asterisk:asterisk /etc/asterisk/pjsip.conf && chmod 640 /etc/asterisk/pjsip.conf
+
+[global]
+type=global
+user_agent=ChargeSpot-PBX
+endpoint_identifier_order=ip,username
+
+; UDP 5060 behind AWS NAT: advertise the public address for signalling and media.
+[transport-udp]
+type=transport
+protocol=udp
+bind=0.0.0.0:5060
+local_net=VPC_CIDR
+external_media_address=PUBLIC_IP
+external_signaling_address=PUBLIC_IP
+
+[telnyx-auth]
+type=auth
+auth_type=userpass
+username=TELNYX_SIP_USERNAME
+password=TELNYX_SIP_PASSWORD
+
+; Keep a live registration so Telnyx can reach the server (shows "Registered" in the portal).
+[telnyx-reg]
+type=registration
+transport=transport-udp
+outbound_auth=telnyx-auth
+server_uri=sip:sip.telnyx.com
+client_uri=sip:TELNYX_SIP_USERNAME@sip.telnyx.com
+contact_user=TELNYX_SIP_USERNAME
+expiration=600
+retry_interval=60
+forbidden_retry_interval=600
+line=yes
+endpoint=telnyx
+
+[telnyx]
+type=aor
+contact=sip:sip.telnyx.com:5060
+qualify_frequency=60
+
+; Calls are dialled as PJSIP/+947XXXXXXXX@telnyx (E.164).
+[telnyx]
+type=endpoint
+transport=transport-udp
+context=from-telnyx
+disallow=all
+allow=alaw,ulaw
+outbound_auth=telnyx-auth
+aors=telnyx
+from_domain=sip.telnyx.com
+contact_user=TELNYX_SIP_USERNAME
+callerid=ChargeSpot <+1XXXXXXXXXX>
+dtmf_mode=rfc4733
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+
+[telnyx-identify]
+type=identify
+endpoint=telnyx
+match=sip.telnyx.com
